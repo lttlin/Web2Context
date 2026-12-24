@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [MIT](LICENSE)
 
-Turn a saved Chinese web page or pasted HTML into Markdown in your browser. Edit the source on the left, compare the formatted preview and Markdown on the right, then copy or download a `.md` file. The interface is in Simplified Chinese.
+Turn saved Chinese web pages or pasted HTML into Markdown. Edit the source in the browser, compare the preview and Markdown, then copy or download a `.md` file. You can also convert multiple local files from the terminal. The interface is in Simplified Chinese.
 
 ![Web2Context showing HTML and the extracted travel essay side by side](docs/workspace.png)
 
@@ -34,6 +34,21 @@ Open [http://127.0.0.1:4315](http://127.0.0.1:4315). Both development and previe
 - Only content present in the static HTML is available. Missing dynamic text cannot be recovered. Verification and completeness checks are heuristic. Export includes image references only.
 - Files are limited to 2 MiB. Pasted HTML is limited to 2,097,152 UTF-16 code units. The importer checks byte order marks and declared charsets, then tries UTF-8 and GB18030. Re-save garbled input as UTF-8.
 - Syntax highlighting stops above 60,000 code units or 2,000 lines. Preview shows the Markdown body as plain text above 160,000 code units. The browser stops a job after 10 seconds. Very large or deep structures may be rejected.
+
+## Convert local HTML in a terminal
+
+After installing dependencies, run these examples from the repository root. Pass a saved `.html` or `.htm` file, or pipe HTML into standard input. Each input is limited to 2 MiB. Extraction runs locally and leaves the source files unchanged.
+
+```sh
+node scripts/extract.ts examples/river.html
+node scripts/extract.ts --body-only --no-images --no-links < examples/notes.html
+node scripts/extract.ts --json examples/river.html examples/notes.html
+```
+
+- Markdown goes to standard output and Chinese notices go to standard error. Use `--body-only` to omit the title and byline, `--no-images` to skip images and `--no-links` to keep only link text.
+- To resolve relative references, supply a public address such as `--base https://example.org/article/`. The address is never fetched. Omit credentials, query strings and fragments.
+- For multiple files, use `--json`. Each line is a JSON object with its one-based `input` number. Successful records contain Markdown, the image count and the number of cleaned links. Check for `warning` and `error` fields. Review the text, byline and links before sharing.
+- Success returns 0. An article with no extractable body returns 1. Argument and input errors take precedence and return 2. Short or partial articles still produce output with a warning when text is available.
 
 ## Use the extractor independently
 

@@ -65,6 +65,14 @@ test('uneven table with literal pipes and line breaks', () => {
   assert.match(preview(body), /<td>上 下<\/td>/)
 })
 
+test('short article detection ignores long destinations, title and generated Markdown', () => {
+  const path = 'https://example.org/' + 'a'.repeat(100)
+  const html = `<article><h1>${'标题'.repeat(35)}</h1><p>雪停了。<a href="${path}">小路</a></p><img src="${path}"></article>`
+  assert.equal(extract(html).warning, 'short')
+  assert.equal(extract(html, { links: false, images: false }).warning, 'short')
+  assert.equal(extract('<pre><code>' + '例句。'.repeat(25) + '</code></pre>').warning, undefined)
+})
+
 test('short, empty and complex input are distinguished', () => {
   for (const empty of ['', '<nav>目录</nav>', '<h1>仅有标题</h1>', '<article>加载中...</article>', '<script>document.write(1)</script>']) {
     assert.equal(extract(empty).warning, 'missing')

@@ -39,14 +39,14 @@ export function extract(html: string, options: ExtractOptions = {}): Extraction 
     if (visible.length < 1200 && (gate.test(info.title) || gate.test(visible))) return empty('verification')
     const source = httpUrl(options.url || '') || httpUrl(info.canonical)
     const base = httpUrl(info.base, source) || source
-    const { body, images, cleanedLinks } = render(page.article, info.omit, base, options)
+    const { body, images, cleanedLinks, textLength } = render(page.article, info.omit, base, options)
     if (!body || loading.test(body)) return empty('missing')
     const title = compact(info.title)
     const author = options.metadata === false ? '' : compact(info.author)
     const date = options.metadata === false ? '' : info.date
     const byline = [author && '作者：' + escapeText(author), date && '日期：' + date].filter(Boolean).join('  \n')
     const markdown = [title && '# ' + escapeText(title), byline, body].filter(Boolean).join('\n\n') + '\n'
-    const warning = partial.test(visible) ? 'partial' : body.length < 60 ? 'short' : undefined
+    const warning = partial.test(visible) ? 'partial' : textLength < 60 ? 'short' : undefined
     return { title, author, date, body, markdown, images, cleanedLinks, warning }
   } catch (error) {
     if (error instanceof RangeError) return empty('complex')

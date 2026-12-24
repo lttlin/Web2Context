@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [MIT](LICENSE)
 
-把保存的中文网页或粘贴的 HTML 转为 Markdown。左侧编辑源码，右侧核对排版和 Markdown，确认后复制或下载 `.md`。所有转换在本机浏览器中完成。
+把保存的中文网页或粘贴的 HTML 转为 Markdown。左侧编辑源码，右侧核对排版和 Markdown，确认后复制或下载 `.md`。也可以在终端批量转换。所有转换都在本机完成。
 
 ![Web2Context 的双栏工作台，左侧为新安江游记源码，右侧为提取的图文](docs/workspace.png)
 
@@ -34,6 +34,21 @@ npm run dev
 - 只处理静态 HTML。脚本加载的正文如果不在文件中就无法还原。验证和缺失检测采用启发式规则，可能误判。图片只导出地址，不打包文件。
 - 单个文件上限 2 MiB，粘贴上限 2,097,152 个 UTF-16 码元。导入时识别 BOM、HTML 编码声明，未声明时先试 UTF-8，再试 GB18030。乱码时建议另存为 UTF-8。
 - 超过 60,000 个码元或 2,000 行时关闭源码高亮。正文超过 160,000 个码元时，预览改用纯文本显示 Markdown 正文。浏览器提取任务超过 10 秒会终止。过深或过大的结构会被拒绝。
+
+## 在终端转换
+
+安装依赖后，在仓库根目录运行。可以传入本地 `.html`、`.htm` 文件或通过标准输入提供 HTML，每份上限 2 MiB。程序不请求网页，也不改写源文件。
+
+```sh
+node scripts/extract.ts examples/river.html
+node scripts/extract.ts --body-only --no-images --no-links < examples/notes.html
+node scripts/extract.ts --json examples/river.html examples/notes.html
+```
+
+- 默认将 Markdown 写入标准输出，提示写入标准错误。`--body-only` 不添加标题、作者和日期。`--no-images` 忽略图片，`--no-links` 只保留链接文字。
+- 用 `--base https://example.org/article/` 补全相对地址。请只使用公开地址，无需提供凭据、查询参数或片段。
+- 多份输入需加 `--json`，每份输出一行 JSON，按 `input` 序号对应原顺序。结果包含 Markdown、图片数和清理过的链接数，必要时带有 `warning` 或 `error`。分享前请检查正文、署名和链接。
+- 成功返回 0。某份输入没有可提取的正文时返回 1。参数或读取错误优先返回 2。短文和可能截断的文章仍有正文时会保留输出并给出提示。
 
 ## 独立调用提取器
 

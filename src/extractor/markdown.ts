@@ -65,6 +65,8 @@ const blocks = new Set([
 export function render(article: Element, omit: Set<Element>, base: string, options: ExtractOptions) {
   let images = 0
   let cleanedLinks = 0
+  // Measure article text before inserting Markdown, URLs or image destinations.
+  let textLength = 0
   function destination(value: string) {
     const url = resolve(value, base)
     const clean = options.cleanLinks === false ? url : cleanDestination(url)
@@ -82,6 +84,7 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
     }
     for (const node of el.childNodes) {
       if ('value' in node) {
+        textLength += compact(node.value).length
         inline += inlineText(node.value)
       } else if (isElement(node) && !omit.has(node)) {
         const value = format(node)
@@ -127,11 +130,13 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
       const code = el.childNodes.filter(isElement).find(n => n.tagName === 'code') || el
       const language = (attr(code, 'class') + ' ' + attr(el, 'class')).match(/(?:^|\s)lang(?:uage)?-([\w#+.-]+)/i)?.[1] || ''
       const raw = text(el).replace(/^\n|\n$/g, '')
+      textLength += compact(raw).length
       const mark = fence(raw, 3)
       return mark + language + '\n' + raw + '\n' + mark
     }
     if (tag === 'code' || tag === 'kbd') {
       const raw = text(el)
+      textLength += compact(raw).length
       const mark = fence(raw, 1)
       const pad = /^`|`$/.test(raw) ? ' ' : ''
       return mark + pad + raw + pad + mark
@@ -172,5 +177,5 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
   }
 
   const body = children(article)
-  return { body, images, cleanedLinks }
+  return { body, images, cleanedLinks, textLength }
 }
