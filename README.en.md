@@ -1,0 +1,77 @@
+# Web2Context
+
+[简体中文](README.md) · [MIT](LICENSE)
+
+Turn a saved Chinese web page or pasted HTML into Markdown in your browser. Edit the source on the left, compare the formatted preview and Markdown on the right, then copy or download a `.md` file. The interface is in Simplified Chinese.
+
+![Web2Context showing HTML and the extracted travel essay side by side](docs/workspace.png)
+
+## Run locally
+
+Use Node.js 24 or later and npm. Run these commands in the repository root.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [http://127.0.0.1:4315](http://127.0.0.1:4315). Both development and preview servers bind to loopback and exit if the port is occupied. To inspect the static build, stop the dev server, run `npm run build`, then `npm run preview`. Serve the build over HTTP so the browser can start the worker.
+
+## Extract an article
+
+1. Paste HTML into the editor to replace the demo, choose **导入 HTML** to open a file, or drop a single `.html` or `.htm` file. Only process content you have permission to access and use.
+2. Changes trigger extraction automatically. Use **提取正文** or `Cmd / Ctrl + Enter` for an immediate run. Check the title, author, date and body. Review the source if the app reports a verification page, missing text, a short article or a subscription prompt.
+3. Open **提取设置** to toggle the byline and date, image references and text links. An optional page URL resolves relative paths locally. HTML `<base>` is respected and the canonical URL or `og:url` can supply a missing page address.
+4. Switch between **预览** (preview) and **Markdown**. **复制** copies the Markdown and **下载** saves it as UTF-8. If the browser denies clipboard access, the app selects the Markdown for manual copying.
+
+**载入示例** loads an original [travel journal](examples/river.html), [field notebook](examples/notes.html) or [verification screen](examples/verify.html). The travel demo uses a bundled AI-generated [river illustration](examples/river.webp). To display the relative image reference in another reader, put the image next to the exported Markdown.
+
+## Privacy and limits
+
+- The app does not fetch pages, send input to a server, store history, run page scripts or bypass access controls. The extractor uses parse5 to build a data tree. Raw HTML is disabled in the preview. Imported images and links become inert text. Other Markdown readers may fetch images, so review URLs and query parameters before sharing.
+- The selection rules consider semantic tags, common Chinese publishing conventions, text length, paragraph counts and link density. They filter common navigation, ads, comments, recommendations and hidden elements. Article JSON-LD in the document head can supply a missing title, author or publication date. Output supports headings, emphasis, lists, captions, block quotes, fenced code and simple tables. Review unusual bylines, multi-article layouts and merged table cells manually.
+- Only content present in the static HTML is available. Missing dynamic text cannot be recovered. Verification and completeness checks are heuristic. Export includes image references only.
+- Files are limited to 2 MiB. Pasted HTML is limited to 2,097,152 UTF-16 code units. The importer checks byte order marks and declared charsets, then tries UTF-8 and GB18030. Re-save garbled input as UTF-8.
+- Syntax highlighting stops above 60,000 code units or 2,000 lines. Preview shows the Markdown body as plain text above 160,000 code units. The browser stops a job after 10 seconds. Very large or deep structures may be rejected.
+
+## Use the extractor independently
+
+[src/extractor](src/extractor) depends only on parse5. Use it in Node.js or a TypeScript-capable browser build. Save this example as an `.mjs` file at the project root and run it with Node.js 24.
+
+```js
+import { readFileSync } from 'node:fs'
+import { extract } from './src/extractor/index.ts'
+
+const html = readFileSync('examples/notes.html', 'utf8')
+const result = extract(html, {
+  url: 'https://example.org/notes/rain/',
+  metadata: true,
+  images: true,
+  links: true,
+})
+console.log(result.markdown)
+```
+
+All three switches default to true. Results include `title`, `author`, `date`, `images` (count), `body` (Markdown body), `markdown` (complete export) and an optional `warning`. Warnings `short` and `partial` retain output. Warnings `missing`, `verification`, `oversize` and `complex` indicate an empty export.
+
+## Quality checks
+
+```sh
+npm test
+npm run evaluate
+npm run build
+```
+
+The test suite covers extraction, formatting, input isolation, decoding and filenames. The evaluation compares ten original Chinese fixtures against [explicit checks](tests/cases.ts). It counts required body and formatting fragments present, noise fragments absent, exact metadata fields (including expected blanks) and matching warning states. It reports mismatches and exits with a nonzero status on a regression. To add coverage, write a local HTML file in [tests/fixtures](tests/fixtures) and add its expectations to the cases file. This small regression suite does not measure accuracy across the web.
+
+For browser checks, serve the app on port 4315 and run these commands in a second terminal. The test needs local Chrome and Playwright CLI, uses a separate browser session, writes and reads clipboard test data, and saves the download under `output/playwright/`.
+
+```sh
+npx --yes --package @playwright/cli@0.1.27 playwright-cli --session web2context4315 open http://127.0.0.1:4315/
+npx --yes --package @playwright/cli@0.1.27 playwright-cli --session web2context4315 run-code --filename=tests/browser.js
+npx --yes --package @playwright/cli@0.1.27 playwright-cli --session web2context4315 close
+```
+
+## Credits
+
+Inspired by [webxtract](https://github.com/taehnkim/webxtract). Web2Context uses its own rule-based extractor, [markdown-it](https://github.com/markdown-it/markdown-it) for preview and [Lucide](https://lucide.dev/) for interface icons. Released under the [MIT License](LICENSE) by Web2Context contributors.

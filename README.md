@@ -1,0 +1,77 @@
+# Web2Context
+
+[English](README.en.md) · [MIT](LICENSE)
+
+把保存的中文网页或粘贴的 HTML 转为 Markdown。左侧编辑源码，右侧核对排版和 Markdown，确认后复制或下载 `.md`。所有转换在本机浏览器中完成。
+
+![Web2Context 的双栏工作台，左侧为新安江游记源码，右侧为提取的图文](docs/workspace.png)
+
+## 在本地运行
+
+准备 Node.js 24 或更高版本和 npm。在仓库根目录执行以下命令。
+
+```sh
+npm ci
+npm run dev
+```
+
+打开 [http://127.0.0.1:4315](http://127.0.0.1:4315)。开发和预览服务都只监听本机，端口占用时会退出。要检查静态构建，请先停掉开发服务，再运行 `npm run build` 和 `npm run preview`。通过 HTTP 打开构建结果，直接双击 HTML 文件可能无法启动 Worker。
+
+## 提取一篇文章
+
+1. 在源码区粘贴 HTML，首次粘贴会替换示例。也可以点击「导入 HTML」或拖入一个 `.html` / `.htm` 文件。只使用你有权访问和处理的内容。
+2. 编辑后自动提取。点击「提取正文」或按 `⌘ / Ctrl + Enter` 可立即运行。检查标题、作者、日期和正文。遇到空页面、验证页、短文或订阅提示时，先核对原文件。
+3. 在「提取设置」选择是否保留作者和日期、图片链接及文字链接。可填网页原址以补全相对地址，工具不会请求该网址。HTML 的 `<base>` 会参与解析，缺少原址时尝试 canonical 和 `og:url`。
+4. 在「预览」和「Markdown」之间切换。两种视图中的复制和下载都导出同一份 UTF-8 Markdown。若浏览器拒绝剪贴板访问，应用会选中源码供手动复制。
+
+「载入示例」提供 [山水游记](examples/river.html)、[观测笔记](examples/notes.html) 和 [验证页面](examples/verify.html)。游记的 AI 生成配图 [river.webp](examples/river.webp) 随项目提供。导出的游记用相对路径引用它，在其他阅读器预览时请把图片放到 Markdown 文件旁。
+
+## 数据和限制
+
+- 不抓取网址，不发送输入内容，不保存历史，不执行网页脚本，不绕过访问控制。提取器用 parse5 解析纯数据树。预览关闭原生 HTML，用户提供的图片和链接显示为静态文本。其他 Markdown 阅读器可能请求图片，分享前请检查链接和查询参数。
+- 根据语义标签、常见中文页面标记、文本量、段落数量和链接比例选择正文。尽量排除导航、广告、评论、推荐和隐藏区域。可从文档头部的文章类 JSON-LD 补充标题、作者和发布日期。保留多级标题、强调、列表、图注、引用、围栏代码和简单表格。复杂排版、合并单元格、多篇文章及少见署名格式可能需要手工校对。
+- 只处理静态 HTML。脚本加载的正文如果不在文件中就无法还原。验证和缺失检测采用启发式规则，可能误判。图片只导出地址，不打包文件。
+- 单个文件上限 2 MiB，粘贴上限 2,097,152 个 UTF-16 码元。导入时识别 BOM、HTML 编码声明，未声明时先试 UTF-8，再试 GB18030。乱码时建议另存为 UTF-8。
+- 超过 60,000 个码元或 2,000 行时关闭源码高亮。正文超过 160,000 个码元时，预览改用纯文本显示 Markdown 正文。浏览器提取任务超过 10 秒会终止。过深或过大的结构会被拒绝。
+
+## 独立调用提取器
+
+[src/extractor](src/extractor) 只依赖 parse5，可用于 Node.js 或支持 TypeScript 的浏览器构建项目。在根目录新建一个 `.mjs` 文件即可用 Node.js 24 运行下例。
+
+```js
+import { readFileSync } from 'node:fs'
+import { extract } from './src/extractor/index.ts'
+
+const html = readFileSync('examples/notes.html', 'utf8')
+const result = extract(html, {
+  url: 'https://example.org/notes/rain/',
+  metadata: true,
+  images: true,
+  links: true,
+})
+console.log(result.markdown)
+```
+
+三个开关默认开启。返回值包含 `title`、`author`、`date`、`images`（图片数）、`body`（正文 Markdown）、`markdown`（完整输出）和可选的 `warning`。`short`、`partial` 会保留结果。`missing`、`verification`、`oversize`、`complex` 表示未生成可导出的正文。
+
+## 质量评测
+
+```sh
+npm test
+npm run evaluate
+npm run build
+```
+
+`npm test` 覆盖解析、格式、输入安全、编码和文件名等行为。`npm run evaluate` 读取 10 个原创中文样例，对照 [检查点](tests/cases.ts) 统计正文与格式片段命中数、应排除片段的缺席数、标题作者日期逐字段匹配数（含应为空的字段）和页面提示匹配数。任一检查点失败时会列出偏差并返回非零退出码。添加样例时，把自写 HTML 放到 [tests/fixtures](tests/fixtures)，在检查点文件中添加预期值。该评测适用于回归检查，不能代表全网准确率。
+
+如需复跑浏览器交互，在 4315 端口启动应用，并在另一终端按下列步骤运行。需要本地 Chrome 和 Playwright CLI。测试使用独立会话、读写测试剪贴板并将下载留在 `output/playwright/`。
+
+```sh
+npx --yes --package @playwright/cli@0.1.27 playwright-cli --session web2context4315 open http://127.0.0.1:4315/
+npx --yes --package @playwright/cli@0.1.27 playwright-cli --session web2context4315 run-code --filename=tests/browser.js
+npx --yes --package @playwright/cli@0.1.27 playwright-cli --session web2context4315 close
+```
+
+## 项目说明
+
+产品方向参考 [webxtract](https://github.com/taehnkim/webxtract)。本项目采用独立的规则提取器，预览使用 [markdown-it](https://github.com/markdown-it/markdown-it)，界面图标来自 [Lucide](https://lucide.dev/)。项目使用 [MIT 许可证](LICENSE)，署名 Web2Context contributors。
