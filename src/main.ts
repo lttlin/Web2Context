@@ -284,14 +284,22 @@ document.addEventListener('focusin', event => {
 })
 
 const keys = ['metadata', 'images', 'links', 'cleanLinks'] as const
+function syncCleaning() {
+  form.cleanLinks.disabled = form.stripParams.checked
+}
+form.stripParams.onchange = syncCleaning
+form.onreset = () => { form.cleanLinks.disabled = false }
 $('settings').onclick = () => {
   for (const key of keys) form[key].checked = options[key] !== false
+  form.stripParams.checked = !!options.stripParams
+  syncCleaning()
   form.url.value = options.url || ''
   prefs.showModal()
 }
 form.onsubmit = event => {
   event.preventDefault()
   for (const key of keys) options[key] = form[key].checked
+  options.stripParams = form.stripParams.checked
   options.url = form.url.value.trim()
   prefs.close()
   update(true)

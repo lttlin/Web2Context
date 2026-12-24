@@ -39,6 +39,16 @@ test('body-only output can omit images and keep just link text', () => {
   assert.equal(result.stdout, '站台边，北风正从山头吹来。\n')
 })
 
+test('strip-params matches browser output and preserves ordinary body text', () => {
+  const sample = '<main><p>天气晴朗。</p><a href="river?id=4#stop">路线</a><img src="river.jpg?width=10"></main>'
+  const result = run(['--strip-params','--json'], sample)
+  assert.equal(result.status, 0)
+  const item = JSON.parse(result.stdout)
+  assert.equal(item.markdown, extract(sample, { stripParams: true }).markdown)
+  assert.equal(item.cleanedLinks, 2)
+  assert.doesNotMatch(item.markdown, /stop|id=4|width=10/)
+})
+
 test('batch output keeps input order and distinguishes verification from read failures', () => {
   const result = run(['--json', 'tests/cli.test.ts/private-note.html', 'examples/verify.html', '-'], input)
   assert.equal(result.status, 2)

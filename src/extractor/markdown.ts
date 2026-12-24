@@ -9,6 +9,8 @@ export interface ExtractOptions {
   links?: boolean
   /** Strip common tracking and sensitive URL parameters by default. */
   cleanLinks?: boolean
+  /** Remove every query and fragment. Takes precedence over cleanLinks. */
+  stripParams?: boolean
 }
 
 export function httpUrl(value: string, base?: string): string {
@@ -67,11 +69,23 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
   let cleanedLinks = 0
   // Measure article text before inserting Markdown, URLs or image destinations.
   let textLength = 0
-  function destination(value: string) {
-    const url = resolve(value, base)
-    const clean = options.cleanLinks === false ? url : cleanDestination(url)
-    if (url !== clean) cleanedLinks++
-    return encodeDestination(clean)
+  function filter(url: string) {
+    if (options.stripParams) return url.split(/[?#]/, 1)[0]
+    return options.cleanLinks === false ? url : cleanDestination(url)
+  }
+  function destination(raw: string, label: string, include: boolean) {
+    const url = resolve(raw, base)
+    const clean = filter(url)
+    // Saved pages often repeat a URL in the anchor text or image description.
+    // Only change a label that is an exact copy, never surrounding prose.
+    let display = label
+    if (label && raw && (options.stripParams || options.cleanLinks !== false)) {
+      if (label === escapeText(raw)) {
+        const invalidHttp = !url && /^(?:https?:)?\/\//i.test(raw)
+        display = invalidHttp ? '' : escapeText(filter(raw))
+      } else if (url && label === escapeText(url)) display = escapeText(clean)
+    }
+    return { href: include ? encodeDestination(clean) : '', display, changed: (include && url !== clean) || label !== display }
   }
   function children(el: Element): string {
     // Join block boundaries here; never normalize whitespace across a code block.
@@ -143,16 +157,22 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
     }
     if (tag === 'img') {
       if (options.images === false) return ''
-      let source = ''
-      for (const name of ['data-src', 'data-original', 'data-lazy-src', 'data-url', 'src']) {
-        source = destination(attr(el, name))
-        if (source) break
+      let alt = escapeText(compact(attr(el, 'alt')))
+      const candidates = ['data-src', 'data-original', 'data-lazy-src', 'data-url', 'src'].map(name => attr(el, name))
+      candidates.push(attr(el, 'srcset').split(/[\s,]/)[0])
+      let changed = false
+      for (const raw of candidates) {
+        if (!raw) continue
+        const result = destination(raw, alt, true)
+        alt = result.display
+        changed ||= result.changed
+        if (!result.href) continue
+        if (changed) cleanedLinks++
+        images++
+        return '![' + alt + '](' + result.href + ')'
       }
-      source ||= destination(attr(el, 'srcset').split(/[\s,]/)[0])
-      const alt = escapeText(compact(attr(el, 'alt')))
-      if (!source) return alt
-      images++
-      return '![' + alt + '](' + source + ')'
+      if (changed) cleanedLinks++
+      return alt
     }
     if (tag === 'table') return table(el)
     if (tag === 'ul' || tag === 'ol') {
@@ -166,9 +186,12 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
     if (!value) return ''
     if (/^h[1-6]$/.test(tag)) return '#'.repeat(Number(tag[1])) + ' ' + compact(value)
     if (tag === 'blockquote') return value.split('\n').map(line => '> ' + line).join('\n')
-    if (tag === 'a' && options.links !== false) {
-      const href = destination(attr(el, 'href'))
-      if (href) return '[' + compact(value) + '](' + href + ')'
+    if (tag === 'a') {
+      const label = compact(value)
+      const { href, display, changed } = destination(attr(el, 'href'), label, options.links !== false)
+      if (changed) cleanedLinks++
+      if (href) return '[' + (display || '链接') + '](' + href + ')'
+      return display === label ? value : display
     }
     if (tag === 'strong' || tag === 'b') return '**' + value + '**'
     if (tag === 'em' || tag === 'i' || tag === 'figcaption') return '*' + value + '*'

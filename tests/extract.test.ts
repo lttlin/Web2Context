@@ -163,3 +163,37 @@ test('clean signed image URLs, fragment parameters and inherited query strings',
   assert.equal(extract('<a href="?token=sample">正文</a>').body, '正文')
   assert.equal(extract('<a href="page?%gh=one&amp;utm_medium=news">链接</a>').body, '[链接](page?%gh=one)')
 })
+
+test('clean visible copies of destinations once, including alt text and text-only exports', () => {
+  const target = 'https://example.org/p?id=17&amp;utm_source=demo&amp;ticketToken=sample#section'
+  const input = '<a href="' + target + '">' + target + '</a><img src="' + target + '" alt="' + target + '">'
+  const safe = 'https://example.org/p?id=17#section'
+  const result = extract(input)
+  assert.equal(result.body, '[' + safe + '](' + safe + ')![' + safe + '](' + safe + ')')
+  assert.equal(result.cleanedLinks, 2)
+  const plain = extract(input, { links: false, images: false })
+  assert.equal(plain.body, safe)
+  assert.equal(plain.cleanedLinks, 1)
+  assert.match(extract(input, { cleanLinks: false }).body, /ticketToken=sample/)
+})
+
+test('nested redirects and sensitive fields are removed without re-encoding ordinary parameters', () => {
+  const unsafe = encodeURIComponent('https://example.org/auth?clientSecret=demo')
+  const safe = encodeURIComponent('https://example.org?id=2#chapter')
+  for (const next of [unsafe, encodeURIComponent(unsafe)]) {
+    const html = '<a href="read?next=' + next + '&amp;id=2&amp;id=3&amp;user%5Btoken%5D=demo&amp;url=' + safe +
+      '&amp;temp=7;sessionId=demo&amp;title=x%20y+z#p">链接</a>'
+    assert.equal(extract(html).body, '[链接](read?id=2&id=3&url=' + safe + '&title=x%20y+z#p)')
+  }
+})
+
+test('strict cleanup takes precedence and leaves ordinary prose and code alone', () => {
+  const input = '<article><p>保留这段示例 ?id=2 与 <code>#part</code>。</p>' +
+    '<a href="book?id=2#part">下一页</a><img src="pic.png?size=2#crop"><a href="#end">文末</a></article>'
+  const result = extract(input, { cleanLinks: false, stripParams: true })
+  assert.ok(result.body.includes('保留这段示例 ?id=2'))
+  assert.ok(result.body.includes('[下一页](book)![](pic.png)文末'))
+  assert.equal(result.cleanedLinks, 3)
+  assert.equal(extract('<a href="#end">文末</a>', { url:'https://example.org/p?id=5', stripParams:true }).body, '[文末](https://example.org/p)')
+  assert.equal(extract('<img data-src="?token=demo" src="fallback.jpg">').body, '![](fallback.jpg)')
+})

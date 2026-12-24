@@ -30,6 +30,8 @@ npm run dev
 
 - 不抓取网址，不发送输入内容，不保存历史，不执行网页脚本，不绕过访问控制。提取器用 parse5 解析纯数据树。预览关闭原生 HTML，用户提供的图片和链接显示为静态文本。其他 Markdown 阅读器可能请求图片，分享前请检查链接和查询参数。
 - 默认清理图片和文字链接中常见的跟踪参数（如 utm_source）、令牌和会话参数，以及带签名的查询串。保留普通文章编号和锚点。状态栏显示清理数量，接口返回 `cleanedLinks`。签名链接可能失效，可在提取设置中关闭清理，或传入 `cleanLinks: false`。规则无法识别所有私密信息，尤其是路径、正文和自定义参数。
+- 清理范围包括文字链接、图片地址，以及与地址完全相同的链接文字或图片说明。对于含有常见敏感字段的嵌套跳转网址，工具会去掉整个跳转参数。普通文章编号、重复参数和锚点仍会保留。
+- 需要更严格的输出时，在提取设置中勾选「移除全部查询参数和片段」，在终端使用 `--strip-params`，或传入 `stripParams: true`。该选项优先于常规清理。例如 `article?id=17#notes` 会变成 `article`，依赖参数的链接可能无法使用。两种模式都不会全面清理正文、代码、文件路径或自定义标识。
 - 根据语义标签、常见中文页面标记、文本量、段落数量和链接比例选择正文。尽量排除导航、广告、评论、推荐和隐藏区域。可从文档头部的文章类 JSON-LD 补充标题、作者和发布日期。保留多级标题、强调、列表、图注、引用、围栏代码和简单表格。复杂排版、合并单元格、多篇文章及少见署名格式可能需要手工校对。
 - 只处理静态 HTML。脚本加载的正文如果不在文件中就无法还原。验证和缺失检测采用启发式规则，可能误判。图片只导出地址，不打包文件。
 - 单个文件上限 2 MiB，粘贴上限 2,097,152 个 UTF-16 码元。导入时识别 BOM、HTML 编码声明，未声明时先试 UTF-8，再试 GB18030。乱码时建议另存为 UTF-8。
@@ -42,6 +44,7 @@ npm run dev
 ```sh
 node scripts/extract.ts examples/river.html
 node scripts/extract.ts --body-only --no-images --no-links < examples/notes.html
+node scripts/extract.ts --strip-params examples/river.html
 node scripts/extract.ts --json examples/river.html examples/notes.html
 ```
 
@@ -65,6 +68,7 @@ const result = extract(html, {
   images: true,
   links: true,
   cleanLinks: true,
+  stripParams: false,
 })
 console.log(result.markdown)
 ```

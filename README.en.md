@@ -30,6 +30,8 @@ Open [http://127.0.0.1:4315](http://127.0.0.1:4315). Both development and previe
 
 - The app does not fetch pages, send input to a server, store history, run page scripts or bypass access controls. The extractor uses parse5 to build a data tree. Raw HTML is disabled in the preview. Imported images and links become inert text. Other Markdown readers may fetch images, so review URLs and query parameters before sharing.
 - Link cleaning is on by default for links and images. It removes common tracking, token and session parameters and drops signed query strings. Ordinary article IDs and anchors are preserved. The status bar shows the count, also available as `cleanedLinks`. Signed URLs may stop working. Turn cleaning off in settings or pass `cleanLinks: false`. Review paths, text and custom parameters separately.
+- The cleaner also handles link labels and image descriptions that exactly repeat the destination. It drops a whole redirect parameter when a nested URL contains a recognized private field. Ordinary article IDs, duplicate parameters and anchors are retained.
+- For stricter output, select **移除全部查询参数和片段**, pass `--strip-params` in the terminal or set `stripParams: true`. This overrides the standard cleaning option. For example, `article?id=17#notes` becomes `article`. Parameter-dependent links may break. Review prose, code, paths and custom identifiers separately.
 - The selection rules consider semantic tags, common Chinese publishing conventions, text length, paragraph counts and link density. They filter common navigation, ads, comments, recommendations and hidden elements. Article JSON-LD in the document head can supply a missing title, author or publication date. Output supports headings, emphasis, lists, captions, block quotes, fenced code and simple tables. Review unusual bylines, multi-article layouts and merged table cells manually.
 - Only content present in the static HTML is available. Missing dynamic text cannot be recovered. Verification and completeness checks are heuristic. Export includes image references only.
 - Files are limited to 2 MiB. Pasted HTML is limited to 2,097,152 UTF-16 code units. The importer checks byte order marks and declared charsets, then tries UTF-8 and GB18030. Re-save garbled input as UTF-8.
@@ -42,6 +44,7 @@ After installing dependencies, run these examples from the repository root. Pass
 ```sh
 node scripts/extract.ts examples/river.html
 node scripts/extract.ts --body-only --no-images --no-links < examples/notes.html
+node scripts/extract.ts --strip-params examples/river.html
 node scripts/extract.ts --json examples/river.html examples/notes.html
 ```
 
@@ -65,6 +68,7 @@ const result = extract(html, {
   images: true,
   links: true,
   cleanLinks: true,
+  stripParams: false,
 })
 console.log(result.markdown)
 ```

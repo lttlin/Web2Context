@@ -98,7 +98,8 @@
       <label>保留图片链接<input name="images" type="checkbox" checked></label>
       <label>保留文字链接<input name="links" type="checkbox" checked></label>
       <label>清理常见跟踪和敏感参数<input name="cleanLinks" type="checkbox" checked aria-describedby="clean-note"></label>
-      <p id="clean-note">同时处理图片和文字链接。签名链接可能失效，分享前仍需检查内容。</p>
+      <label>移除全部查询参数和片段<input name="stripParams" type="checkbox" aria-describedby="clean-note"></label>
+      <p id="clean-note">适用于文字链接和图片。移除全部参数会覆盖常规清理设置，可能影响文章编号、锚点和签名链接。请另行检查路径和正文。</p>
       <label class="url">网页原址（可选）<input type="url" name="url" autocomplete="off" placeholder="https://example.org/article" pattern="https?://.+" title="请输入 HTTP 或 HTTPS 网址"></label>
       <p>只用来补全相对链接，不会访问该网址。切换文件或示例时会清空原址。</p>
       <div class="actions row"><button type="reset">恢复默认</button><button class="primary" type="submit">应用设置</button></div>

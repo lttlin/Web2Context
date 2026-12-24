@@ -14,6 +14,7 @@ const help = [
   '  --body-only      仅输出正文，不添加标题、作者和日期',
   '  --no-images      不输出图片',
   '  --no-links       保留链接文字，去掉目标地址',
+  '  --strip-params   移除图片和文字链接的全部查询参数和片段',
   '  --base 地址      仅用来补全相对路径，需提供不带凭据、查询或片段的 HTTP(S) 地址',
   '  --help, -h       显示帮助',
 ].join('\n')
@@ -61,6 +62,7 @@ async function main() {
       'body-only': { type: 'boolean' },
       'no-images': { type: 'boolean' },
       'no-links': { type: 'boolean' },
+      'strip-params': { type: 'boolean' },
       base: { type: 'string' },
     },
   })
@@ -91,6 +93,7 @@ async function main() {
       url: values.base,
       images: !values['no-images'],
       links: !values['no-links'],
+      stripParams: values['strip-params'],
     })
     const markdown = values['body-only'] && article.body ? article.body + '\n' : article.markdown
     const { images, cleanedLinks, warning } = article
