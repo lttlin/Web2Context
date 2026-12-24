@@ -5,15 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:4315; base-uri 'none'; form-action 'none'">
-  <title>Web2Context · 网页转 Markdown</title>
-  <link rel="icon" type="image/svg+xml" href="/mark.svg">
-  <link rel="stylesheet" href="/src/style.css">
-  <script type="module" src="/src/main.ts"></script>
+  <title>Web2Context — 中文网页正文提取与 HTML 转 Markdown</title>
+<meta name="description" content="从保存的网页提取中文正文，对照预览后复制 Markdown。粘贴 HTML 或打开已保存的网页，提取正文、作者和链接，过滤常见导航、广告和跟踪参数。">
+<link rel="canonical" href="https://lttlin.github.io/Web2Context/">
+<link rel="help" href="https://lttlin.github.io/zh/tools/web2context/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="lttlin">
+<meta property="og:title" content="Web2Context — 中文网页正文提取与 HTML 转 Markdown">
+<meta property="og:description" content="从保存的网页提取中文正文，对照预览后复制 Markdown。粘贴 HTML 或打开已保存的网页，提取正文、作者和链接，过滤常见导航、广告和跟踪参数。">
+<meta property="og:url" content="https://lttlin.github.io/Web2Context/">
+<meta property="og:image" content="https://lttlin.github.io/share/Web2Context.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Web2Context · Saved HTML to Markdown converter">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Web2Context — 中文网页正文提取与 HTML 转 Markdown">
+<meta name="twitter:description" content="从保存的网页提取中文正文，对照预览后复制 Markdown。粘贴 HTML 或打开已保存的网页，提取正文、作者和链接，过滤常见导航、广告和跟踪参数。">
+<meta name="twitter:image" content="https://lttlin.github.io/share/Web2Context.png">
+<meta name="twitter:image:alt" content="Web2Context · Saved HTML to Markdown converter">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Web2Context","url":"https://lttlin.github.io/Web2Context/","description":"从保存的网页提取中文正文，对照预览后复制 Markdown。粘贴 HTML 或打开已保存的网页，提取正文、作者和链接，过滤常见导航、广告和跟踪参数。","operatingSystem":"Any","browserRequirements":"JavaScript","applicationCategory":"UtilitiesApplication","screenshot":"https://lttlin.github.io/share/Web2Context.png","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/lttlin/Web2Context/blob/main/LICENSE","sameAs":"https://github.com/lttlin/Web2Context","featureList":"从保存的网页提取中文正文，对照预览后复制 Markdown。","mainEntityOfPage":"https://lttlin.github.io/zh/tools/web2context/"}</script>
+  <link rel="icon" type="image/svg+xml" href="./assets/mark-DJnaJrdx.svg">
+  <script type="module" crossorigin src="./assets/index-B42pvC3A.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BgaIC0AX.css">
 </head>
 <body>
   <header class="top">
     <div class="frame row">
-      <h1 class="brand"><img src="/mark.svg" width="34" height="34" alt="">Web2Context</h1>
+      <h1 class="brand"><img src="data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2036%2036'%20fill='none'%3e%3crect%20width='36'%20height='36'%20rx='10'%20fill='%23008570'/%3e%3cpath%20d='M6%2011.7%2018%205l12%206.7-12%206.7z'%20fill='%23fff'/%3e%3cpath%20d='M6%2017.9%209.3%2016l8.7%204.9%208.7-4.9%203.3%201.9-12%206.8z'%20fill='%239BF3D2'/%3e%3cpath%20d='m6%2024.1%203.3-1.9%208.7%205%208.7-5%203.3%201.9-12%206.8z'%20fill='%2350D6B5'/%3e%3c/svg%3e" width="34" height="34" alt="">Web2Context</h1>
       <span class="descriptor">网页转 Markdown</span>
       <span class="privacy"><i data-lucide="shield-check"></i>仅本地处理</span>
       <span class="separator"></span>
