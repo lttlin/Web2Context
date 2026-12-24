@@ -69,6 +69,7 @@ export function metadata({ article, head, elements }: Page) {
   const get = (...keys: string[]) => keys.map(k => tags.get(k)).find(Boolean) ?? ''
   const inside = new Set<Element>()
   function visit(el: Element) {
+    if (el.tagName === 'table') return
     inside.add(el)
     el.childNodes.filter(isElement).forEach(visit)
   }

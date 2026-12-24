@@ -77,3 +77,22 @@ test('raw URLs, ambiguous inputs, oversized streams and unknown options fail saf
   }
   assert.equal(run(['--help']).status, 0)
 })
+
+test('merged tables match browser extraction in Markdown, strict JSON and text-only modes', () => {
+  const path = 'examples/library.html'
+  const source = readFileSync(path, 'utf8')
+  const exported = run([path])
+  assert.equal(exported.status, 0)
+  assert.equal(exported.stdout, extract(source).markdown)
+  const strict = JSON.parse(run(['--json', '--strip-params', path]).stdout)
+  assert.equal(strict.markdown, extract(source, { stripParams: true }).markdown)
+  assert.equal(strict.cleanedLinks, 1)
+  assert.doesNotMatch(strict.markdown, /utm_source|id=8/)
+  const text = run(['--body-only', '--no-links'], source)
+  assert.equal(text.stdout, extract(source, { links: false }).body + '\n')
+  assert.ok(text.stdout.includes('| 南岸 | 渡口 | 闭馆 | 闭馆 | 修缮公告 |'))
+  const huge = run(['--json'], '<table><tr><td colspan="10000000000">示例</table>')
+  assert.equal(huge.status, 1)
+  assert.equal(JSON.parse(huge.stdout).warning, 'complex')
+  assert.match(huge.stderr, /复杂/)
+})

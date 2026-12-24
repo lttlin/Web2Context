@@ -26,7 +26,23 @@ Open [http://127.0.0.1:4315](http://127.0.0.1:4315). Both development and previe
 3. Open **提取设置** to toggle the byline and date, image references and text links. An optional page URL resolves relative paths locally. HTML `<base>` is respected and the canonical URL or `og:url` can supply a missing page address.
 4. Switch between **预览** (preview) and **Markdown**. **复制** copies the Markdown and **下载** saves it as UTF-8. If the browser denies clipboard access, the app selects the Markdown for manual copying.
 
-**载入示例** loads an original [travel journal](examples/river.html), [field notebook](examples/notes.html) or [verification screen](examples/verify.html). The travel demo uses a bundled AI-generated [river illustration](examples/river.webp). To display the relative image reference in another reader, put the image next to the exported Markdown.
+**载入示例** loads an original [travel journal](examples/river.html), [field notebook](examples/notes.html), [library report](examples/library.html) or [verification screen](examples/verify.html). The travel demo uses a bundled AI-generated [river illustration](examples/river.webp). To display the relative image reference in another reader, put the image next to the exported Markdown.
+
+## Review merged tables
+
+Choose **载入示例 → 借阅月报** or run `node scripts/extract.ts examples/library.html`. The source groups two months under one heading and spans two branches with one district label. Each exported branch record carries its district and both month labels.
+
+```markdown
+| 片区 | 分馆 | 借阅册次 / 二月 | 借阅册次 / 三月 | 备注 |
+| :--- | --- | ---: | ---: | :---: |
+| 北岸 | 青石桥 | 1,340 | 1,530 | 夜读 \| 自习 |
+| 北岸 | 槐树里 | 860 | 940 | 亲子共读 |
+```
+
+- Output uses GitHub Flavored Markdown tables. Layers in `thead` are joined with ` / ` per column, skipping blanks and consecutive duplicates. Without a `thead`, the extractor looks for leading header rows and falls back to the first row. Check the column names if the markup is ambiguous.
+- Body cells repeat across every position covered by `rowspan` and `colspan`. **Check the original before summing values.** Multiple numbers can represent one source cell. Image counts, link cleanup counts and short-text detection use the original content once. Row spans stop at the row group boundary. A `rowspan="0"` covers the rest of that group.
+- Each column gets one alignment from `align` or inline `text-align`. Hints from single-column body cells take priority, followed by lower-level headers, column definitions and multi-column cells. Line breaks become spaces and literal pipes are escaped. A numbered reference points to each nested table, reproduced after its parent.
+- Invalid spans count as one. Gaps are padded and overlapping cells move right to the next contiguous space. Each table is limited to 1,024 columns. The article budget is 100,000 rectangular grid positions and 4,194,304 UTF-16 code units of expanded cell text, including nested tables. Exceeding a limit returns `complex` with no export. Split the tables and try again.
 
 ## Privacy and limits
 
@@ -34,7 +50,7 @@ Open [http://127.0.0.1:4315](http://127.0.0.1:4315). Both development and previe
 - Link cleaning is on by default for links and images. It removes common tracking, token and session parameters and drops signed query strings. Ordinary article IDs and anchors are preserved. The status bar shows the count, also available as `cleanedLinks`. Signed URLs may stop working. Turn cleaning off in settings or pass `cleanLinks: false`. Review paths, text and custom parameters separately.
 - The cleaner also handles link labels and image descriptions that exactly repeat the destination. It drops a whole redirect parameter when a nested URL contains a recognized private field. Ordinary article IDs, duplicate parameters and anchors are retained.
 - For stricter output, select **移除全部查询参数和片段**, pass `--strip-params` in the terminal or set `stripParams: true`. This overrides the standard cleaning option. For example, `article?id=17#notes` becomes `article`. Parameter-dependent links may break. Review prose, code, paths and custom identifiers separately.
-- The selection rules consider semantic tags, common Chinese publishing conventions, text length, paragraph counts and link density. They filter common navigation, ads, comments, recommendations and hidden elements. Article JSON-LD in the document head can supply a missing title, author or publication date. Output supports headings, emphasis, lists, captions, block quotes, fenced code and simple tables. Review unusual bylines, multi-article layouts and merged table cells manually.
+- The selection rules consider semantic tags, common Chinese publishing conventions, text length, paragraph counts and link density. They filter common navigation, ads, comments, recommendations and hidden elements. Article JSON-LD in the document head can supply a missing title, author or publication date. Output supports headings, emphasis, lists, captions, block quotes, fenced code and tables. Review unusual bylines and multi-article layouts manually.
 - Only content present in the static HTML is available. Missing dynamic text cannot be recovered. Verification and completeness checks are heuristic. Export includes image references only.
 - Files are limited to 2 MiB. Pasted HTML is limited to 2,097,152 UTF-16 code units. The importer checks byte order marks and declared charsets, then tries UTF-8 and GB18030. Re-save garbled input as UTF-8.
 - Syntax highlighting stops above 60,000 code units or 2,000 lines. Preview shows the Markdown body as plain text above 160,000 code units. The browser stops a job after 10 seconds. Very large or deep structures may be rejected.
@@ -75,7 +91,7 @@ const result = extract(html, {
 console.log(result.markdown)
 ```
 
-All three switches default to true. Results include `title`, `author`, `date`, `images` (count), `body` (Markdown body), `markdown` (complete export) and an optional `warning`. Warnings `short` and `partial` retain output. Warnings `missing`, `verification`, `oversize` and `complex` indicate an empty export.
+Metadata, images, links and standard link cleaning default to true. Results include `title`, `author`, `date`, `images` (count), `cleanedLinks` (cleanup count), `body` (Markdown body), `markdown` (complete export) and an optional `warning`. Warnings `short` and `partial` retain output. Warnings `missing`, `verification`, `oversize` and `complex` indicate an empty export.
 
 ## Quality checks
 
@@ -85,9 +101,9 @@ npm run evaluate
 npm run build
 ```
 
-The test suite covers extraction, formatting, input isolation, decoding and filenames. The evaluation compares ten original Chinese fixtures against [explicit checks](tests/cases.ts). It counts required body and formatting fragments present, noise fragments absent, exact metadata fields (including expected blanks) and matching warning states. It reports mismatches and exits with a nonzero status on a regression. To add coverage, write a local HTML file in [tests/fixtures](tests/fixtures) and add its expectations to the cases file. This small regression suite does not measure accuracy across the web.
+The test suite covers extraction, formatting, input isolation, decoding and filenames. The evaluation compares twelve original Chinese fixtures against [explicit checks](tests/cases.ts). It counts required body and formatting fragments present, noise fragments absent, exact metadata fields (including expected blanks) and matching warning states. It reports mismatches and exits with a nonzero status on a regression. To add coverage, write a local HTML file in [tests/fixtures](tests/fixtures) and add its expectations to the cases file. This small regression suite does not measure accuracy across the web.
 
-For browser checks, serve the app on port 4315 and run these commands in a second terminal. The test needs local Chrome and Playwright CLI, uses a separate browser session, writes and reads clipboard test data, and saves the download under `output/playwright/`.
+For browser checks, serve the app on port 4315 and run these commands in a second terminal. The test uses the loopback port of the opened page, so you can change the example URL to match your preview port. It needs local Chrome and Playwright CLI, uses a separate browser session, writes and reads clipboard test data, and saves downloads under `output/playwright/`.
 
 ```sh
 npx --yes --package @playwright/cli@0.1.27 playwright-cli --session web2context4315 open http://127.0.0.1:4315/

@@ -1,6 +1,7 @@
 // Run in a dedicated Playwright CLI session. See README for the commands.
 async page => {
-  const origin = 'http://127.0.0.1:4315'
+  const origin = new URL(page.url()).origin
+  if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) throw new Error('Open the local preview first')
   const errors = []
   const outbound = []
   const button = name => page.getByRole('button', { name, exact: true })
@@ -12,7 +13,7 @@ async page => {
     if (!request.url().startsWith(origin + '/') && !request.url().startsWith('blob:')) outbound.push(request.url())
   })
   // Abort unexpected traffic even if a regression makes the page try to fetch it.
-  await page.route('https://**', route => route.abort())
+  await page.route(/^https?:/, route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort())
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
   await page.setViewportSize({ width: 1366, height: 850 })
   await page.goto(origin + '/')
@@ -26,6 +27,39 @@ async page => {
   check(!(await source.inputValue()).includes('新安江'), 'Paste should replace the demo')
   await page.keyboard.press('Control+Enter')
   await page.getByText('正文较短', { exact: true }).waitFor()
+  await button('载入示例').click()
+  await page.getByText('借阅月报').click()
+  await ready('春日分馆借阅月报')
+  const library = page.locator('article table')
+  check(await library.locator('thead th').count() === 5, 'Merged headers shifted')
+  check(await library.locator('tbody tr').count() === 5, 'Unexpected header or footer rows')
+  const labels = await library.locator('thead th').allTextContents()
+  check(labels.join(',') === '片区,分馆,借阅册次 / 二月,借阅册次 / 三月,备注', 'Header path')
+  const data = await library.locator('tbody tr').nth(3).locator('td').allTextContents()
+  check(data.join(',') === '南岸,渡口,闭馆,闭馆,修缮公告', 'Missing row or column expansion')
+  check(await library.locator('tbody td').nth(2).evaluate(cell => getComputedStyle(cell).textAlign) === 'right', 'Numeric alignment')
+  check((await library.textContent()).includes('夜读 | 自习'), 'Pipe split a cell')
+  const libraryMarkdown = await markdown()
+  check(libraryMarkdown.includes('notice?id=8)') && !libraryMarkdown.includes('utm_source'), 'Table link cleanup')
+  await button('Markdown').click()
+  await button('复制').click()
+  await page.getByText('已复制 Markdown').waitFor()
+  check(await page.evaluate(() => navigator.clipboard.readText()) === libraryMarkdown, 'Merged clipboard export')
+  const exporting = page.waitForEvent('download')
+  await button('下载').click()
+  await (await exporting).saveAs('output/playwright/library.md')
+  await button('预览').click()
+  await page.setViewportSize({ width: 375, height: 820 })
+  check(await library.evaluate(table => table.scrollWidth > table.clientWidth), 'Wide table should scroll on mobile')
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Wide table leaked past mobile viewport')
+  await page.setViewportSize({ width: 1366, height: 850 })
+  await page.locator('input[type=file]').setInputFiles('tests/fixtures/workshop.html')
+  await ready('蓝印工坊开放日')
+  check(await library.count() === 2 && await library.first().locator('tbody tr').count() === 2, 'Nested rows escaped into parent')
+  check(await library.last().locator('code').first().textContent() === 'A|1', 'Nested pipe in inline code')
+  await source.fill('<table><tr><td colspan="999999999">过宽</table>')
+  await ready('网页结构过于复杂')
+  check(await button('下载').isDisabled() && await button('复制').isDisabled(), 'Old export after excessive table')
   await button('清空').click()
   check(await button('下载').isDisabled() && !(await source.inputValue()), 'Clear did not reset export')
   await page.locator('input[type=file]').setInputFiles('examples/notes.html')
@@ -109,5 +143,5 @@ async page => {
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Mobile overflow')
   check(!outbound.length, 'Unexpected requests ' + outbound.join(', '))
   check(!errors.length, errors.join(', '))
-  return 'Paste, import, preview, settings, clipboard, download, warnings, isolation and mobile checks passed'
+  return 'Paste, import, merged and nested tables, size limits, preview, settings, clipboard, download, warnings, isolation and mobile checks passed'
 }

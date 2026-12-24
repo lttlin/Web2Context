@@ -53,9 +53,12 @@ export function parsePage(html: string) {
   const elements: Element[] = []
   const stats = new Map<Element, { length: number; links: number; blocks: number }>()
   let count = 0
-  function clean(el: Element, depth: number) {
+  function clean(el: Element, depth: number, inTable = false) {
     if (depth > 180 || ++count > 100_000) throw new RangeError('Page structure too complex')
-    elements.push(el)
+    // Keep cell content in the table. A nested "article-content" or byline
+    // is data, not a candidate for the enclosing page's article or metadata.
+    const tableData = inTable || el.tagName === 'table'
+    if (!tableData) elements.push(el)
     let length = 0, links = 0, blocks = 0
     el.childNodes = el.childNodes.filter(child => {
       if ('value' in child) {
@@ -68,7 +71,7 @@ export function parsePage(html: string) {
       if (['a', 'p', 'span', 'div'].includes(child.tagName)
         && child.childNodes.length === 1 && 'value' in child.childNodes[0]
         && noiseText.test(plain(child))) return false
-      const sub = clean(child, depth + 1)
+      const sub = clean(child, depth + 1, tableData)
       length += sub.length
       links += sub.links
       blocks += sub.blocks

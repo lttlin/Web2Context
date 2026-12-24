@@ -1,3 +1,4 @@
+import { createTableRenderer } from './table.ts'
 import { cleanDestination } from './links.ts'
 import { attr, compact, isElement, text, type Element } from './tree.ts'
 
@@ -115,26 +116,7 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
     return parts.join('\n\n')
   }
 
-  function table(el: Element) {
-    const rows: string[][] = []
-    let caption = ''
-    function read(row: Element) {
-      for (const child of row.childNodes.filter(isElement)) {
-        if (child.tagName === 'caption') caption = children(child)
-        if (['tbody', 'thead', 'tfoot'].includes(child.tagName)) read(child)
-        if (child.tagName !== 'tr') continue
-        const cells = child.childNodes.filter(isElement).filter(c => ['td', 'th'].includes(c.tagName))
-        rows.push(cells.map(c => compact(children(c)).replace(/\|/g, '\\|')))
-      }
-    }
-    read(el)
-    if (!rows.length) return caption
-    const width = rows.reduce((max, row) => Math.max(max, row.length), 0)
-    if (width * rows.length > 100_000) throw new RangeError('Table too large')
-    rows.splice(1, 0, Array(width).fill('---'))
-    const grid = rows.map(row => '| ' + Array.from({ length: width }, (_, i) => row[i] ?? '').join(' | ') + ' |')
-    return (caption ? caption + '\n\n' : '') + grid.join('\n')
-  }
+  const table = createTableRenderer(children)
 
   function format(el: Element): string {
     const tag = el.tagName
