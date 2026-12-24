@@ -37,6 +37,15 @@ const raw = $('raw')
 const article = $('article')
 const stats = $('stats')
 
+// Only give horizontally scrollable preview tables a Tab stop. Recheck as
+// the pane resizes or becomes visible after switching back from Markdown.
+const tableOverflow = new ResizeObserver(entries => {
+  for (const { target } of entries) {
+    if (target.scrollWidth > target.clientWidth) target.setAttribute('tabindex', '0')
+    else target.removeAttribute('tabindex')
+  }
+})
+
 let demo: Demo | undefined
 let result: Response | undefined
 let options: ExtractOptions = {}
@@ -75,6 +84,7 @@ function placeholder(title: string, message: string) {
   $('placeholder').querySelector('h3')!.textContent = title
   $('placeholder').querySelector('p')!.textContent = message
   $('warning').hidden = true
+  tableOverflow.disconnect()
   for (const element of [stats, raw, $('prose'), $('title'), $('author'), $('date')]) element.textContent = ''
   switchView(showRaw)
 }
@@ -102,7 +112,9 @@ function display(data: Response) {
   $('date').parentElement!.hidden = !data.date
   $('details').hidden = !(data.author || data.date)
   // Only the worker's HTML-disabled Markdown renderer supplies this markup.
+  tableOverflow.disconnect()
   $('prose').innerHTML = data.preview
+  $('prose').querySelectorAll('table').forEach(table => tableOverflow.observe(table))
   const picture = $('prose').querySelector('.illustration')
   if (picture) {
     const image = new Image()
