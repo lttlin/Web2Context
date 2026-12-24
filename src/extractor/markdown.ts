@@ -1,3 +1,4 @@
+import { cleanDestination } from './links.ts'
 import { attr, compact, isElement, text, type Element } from './tree.ts'
 
 export interface ExtractOptions {
@@ -6,6 +7,8 @@ export interface ExtractOptions {
   metadata?: boolean
   images?: boolean
   links?: boolean
+  /** Strip common tracking and sensitive URL parameters by default. */
+  cleanLinks?: boolean
 }
 
 export function httpUrl(value: string, base?: string): string {
@@ -19,13 +22,17 @@ export function httpUrl(value: string, base?: string): string {
   }
 }
 
-function destination(value: string, base: string) {
+function resolve(value: string, base: string) {
   if (!value || /[\\\u0000-\u001f]/.test(value)) return ''
   let url = httpUrl(value, base)
   if (!url && !base) {
     if (value.startsWith('//')) url = httpUrl('https:' + value)
     else if (!/^[^/?#]*:/.test(value)) url = value
   }
+  return url
+}
+
+function encodeDestination(url: string) {
   return url.replace(/[\s`()<>[\]"|]/gu, c => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'))
     .replace(/&(?=#?\w+;)/g, '&amp;')
 }
@@ -57,6 +64,13 @@ const blocks = new Set([
 
 export function render(article: Element, omit: Set<Element>, base: string, options: ExtractOptions) {
   let images = 0
+  let cleanedLinks = 0
+  function destination(value: string) {
+    const url = resolve(value, base)
+    const clean = options.cleanLinks === false ? url : cleanDestination(url)
+    if (url !== clean) cleanedLinks++
+    return encodeDestination(clean)
+  }
   function children(el: Element): string {
     // Join block boundaries here; never normalize whitespace across a code block.
     const parts: string[] = []
@@ -124,9 +138,12 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
     }
     if (tag === 'img') {
       if (options.images === false) return ''
-      const source = ['data-src', 'data-original', 'data-lazy-src', 'data-url', 'src']
-        .map(name => destination(attr(el, name), base)).find(Boolean)
-        || destination(attr(el, 'srcset').split(/[\s,]/)[0], base)
+      let source = ''
+      for (const name of ['data-src', 'data-original', 'data-lazy-src', 'data-url', 'src']) {
+        source = destination(attr(el, name))
+        if (source) break
+      }
+      source ||= destination(attr(el, 'srcset').split(/[\s,]/)[0])
       const alt = escapeText(compact(attr(el, 'alt')))
       if (!source) return alt
       images++
@@ -145,7 +162,7 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
     if (/^h[1-6]$/.test(tag)) return '#'.repeat(Number(tag[1])) + ' ' + compact(value)
     if (tag === 'blockquote') return value.split('\n').map(line => '> ' + line).join('\n')
     if (tag === 'a' && options.links !== false) {
-      const href = destination(attr(el, 'href'), base)
+      const href = destination(attr(el, 'href'))
       if (href) return '[' + compact(value) + '](' + href + ')'
     }
     if (tag === 'strong' || tag === 'b') return '**' + value + '**'
@@ -155,5 +172,5 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
   }
 
   const body = children(article)
-  return { body, images }
+  return { body, images, cleanedLinks }
 }

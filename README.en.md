@@ -29,6 +29,7 @@ Open [http://127.0.0.1:4315](http://127.0.0.1:4315). Both development and previe
 ## Privacy and limits
 
 - The app does not fetch pages, send input to a server, store history, run page scripts or bypass access controls. The extractor uses parse5 to build a data tree. Raw HTML is disabled in the preview. Imported images and links become inert text. Other Markdown readers may fetch images, so review URLs and query parameters before sharing.
+- Link cleaning is on by default for links and images. It removes common tracking, token and session parameters and drops signed query strings. Ordinary article IDs and anchors are preserved. The status bar shows the count, also available as `cleanedLinks`. Signed URLs may stop working. Turn cleaning off in settings or pass `cleanLinks: false`. Review paths, text and custom parameters separately.
 - The selection rules consider semantic tags, common Chinese publishing conventions, text length, paragraph counts and link density. They filter common navigation, ads, comments, recommendations and hidden elements. Article JSON-LD in the document head can supply a missing title, author or publication date. Output supports headings, emphasis, lists, captions, block quotes, fenced code and simple tables. Review unusual bylines, multi-article layouts and merged table cells manually.
 - Only content present in the static HTML is available. Missing dynamic text cannot be recovered. Verification and completeness checks are heuristic. Export includes image references only.
 - Files are limited to 2 MiB. Pasted HTML is limited to 2,097,152 UTF-16 code units. The importer checks byte order marks and declared charsets, then tries UTF-8 and GB18030. Re-save garbled input as UTF-8.
@@ -48,6 +49,7 @@ const result = extract(html, {
   metadata: true,
   images: true,
   links: true,
+  cleanLinks: true,
 })
 console.log(result.markdown)
 ```

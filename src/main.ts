@@ -95,7 +95,8 @@ function display(data: Response) {
   result = data
   copy.disabled = download.disabled = false
   const warning = data.warning && feedback[data.warning]
-  status(warning ? 'warn' : 'ok', warning ? warning[0] : '提取成功')
+  const state = warning ? warning[0] : '提取成功'
+  status(warning ? 'warn' : 'ok', data.cleanedLinks ? state + ' · 已清理 ' + data.cleanedLinks + ' 个链接' : state)
   $('warning').hidden = !warning
   $('warning').querySelector('span')!.textContent = warning?.[1] || ''
   raw.textContent = data.markdown
@@ -289,7 +290,7 @@ document.addEventListener('focusin', event => {
   if (!(event.target as Element).closest('.samples')) menu(false)
 })
 
-const keys = ['metadata', 'images', 'links'] as const
+const keys = ['metadata', 'images', 'links', 'cleanLinks'] as const
 $('settings').onclick = () => {
   for (const key of keys) form[key].checked = options[key] !== false
   form.url.value = options.url || ''

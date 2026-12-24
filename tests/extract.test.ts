@@ -132,3 +132,26 @@ test('verify requests do not become article exports', () => {
     assert.equal(extract('<main>' + body + '</main>').warning, 'verification')
   }
 })
+
+test('clean common private parameters without changing other query values or anchors', () => {
+  const input = '<a href="read?id=2&amp;utm_source=demo&amp;id=3&amp;title=x%20y+z&amp;%54oKeN=sample#p2">文章</a>' +
+    '<img data-src="pic.png?size=32&amp;FBCLID=demo" src="ignored?utm_source=fallback">'
+  const result = extract(input)
+  assert.equal(result.body, '[文章](read?id=2&id=3&title=x%20y+z#p2)![](pic.png?size=32)')
+  assert.equal(result.cleanedLinks, 2)
+  const raw = extract(input, { cleanLinks: false })
+  assert.match(raw.body, /utm_source=demo/)
+  assert.match(raw.body, /FBCLID=demo/)
+  assert.equal(raw.cleanedLinks, 0)
+  assert.equal(extract(input, { images: false, links: false }).cleanedLinks, 0)
+})
+
+test('clean signed image URLs, fragment parameters and inherited query strings', () => {
+  const html = '<img src="//example.org/photo?size=4&amp;X-Amz-Signature=demo">' +
+    '<a href="#section">位置</a><a href="page#access_token=sample">入口</a>'
+  const result = extract(html, { url: 'https://example.org/index?id=1&session_id=sample' })
+  assert.equal(result.body, '![](https://example.org/photo)[位置](https://example.org/index?id=1#section)[入口](https://example.org/page)')
+  assert.equal(result.cleanedLinks, 3)
+  assert.equal(extract('<a href="?token=sample">正文</a>').body, '正文')
+  assert.equal(extract('<a href="page?%gh=one&amp;utm_medium=news">链接</a>').body, '[链接](page?%gh=one)')
+})

@@ -15,11 +15,12 @@ export interface Extraction {
   body: string
   markdown: string
   images: number
+  cleanedLinks: number
   warning?: Warning
 }
 
 function empty(warning: Warning): Extraction {
-  return { title: '', author: '', date: '', body: '', markdown: '', images: 0, warning }
+  return { title: '', author: '', date: '', body: '', markdown: '', images: 0, cleanedLinks: 0, warning }
 }
 
 const loading = /^(?:页面|内容|文章)?\s*(?:(?:正在)?加载中?|请稍候|loading)(?:\.|…|。|\s|请稍候)*$/i
@@ -38,7 +39,7 @@ export function extract(html: string, options: ExtractOptions = {}): Extraction 
     if (visible.length < 1200 && (gate.test(info.title) || gate.test(visible))) return empty('verification')
     const source = httpUrl(options.url || '') || httpUrl(info.canonical)
     const base = httpUrl(info.base, source) || source
-    const { body, images } = render(page.article, info.omit, base, options)
+    const { body, images, cleanedLinks } = render(page.article, info.omit, base, options)
     if (!body || loading.test(body)) return empty('missing')
     const title = compact(info.title)
     const author = options.metadata === false ? '' : compact(info.author)
@@ -46,7 +47,7 @@ export function extract(html: string, options: ExtractOptions = {}): Extraction 
     const byline = [author && '作者：' + escapeText(author), date && '日期：' + date].filter(Boolean).join('  \n')
     const markdown = [title && '# ' + escapeText(title), byline, body].filter(Boolean).join('\n\n') + '\n'
     const warning = partial.test(visible) ? 'partial' : body.length < 60 ? 'short' : undefined
-    return { title, author, date, body, markdown, images, warning }
+    return { title, author, date, body, markdown, images, cleanedLinks, warning }
   } catch (error) {
     if (error instanceof RangeError) return empty('complex')
     throw error
