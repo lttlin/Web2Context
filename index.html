@@ -6,14 +6,14 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:4315; base-uri 'none'; form-action 'none'">
   <title>Web2Context — 中文网页正文提取与 HTML 转 Markdown</title>
-<meta name="description" content="从保存的网页提取中文正文，对照预览后复制 Markdown。粘贴 HTML 或打开已保存的网页，提取正文、作者和链接，过滤常见导航、广告和跟踪参数。">
+<meta name="description" content="从保存的网页提取中文正文，对照预览后复制 Markdown。保留标题、链接和表格，过滤常见导航与跟踪参数。把跨行、跨列的合并单元格展开为 Markdown 表格。">
 <link rel="canonical" href="https://lttlin.github.io/Web2Context/">
 <link rel="help" href="https://lttlin.github.io/zh/tools/web2context/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="lttlin">
 <meta property="og:title" content="Web2Context — 中文网页正文提取与 HTML 转 Markdown">
-<meta property="og:description" content="从保存的网页提取中文正文，对照预览后复制 Markdown。粘贴 HTML 或打开已保存的网页，提取正文、作者和链接，过滤常见导航、广告和跟踪参数。">
+<meta property="og:description" content="从保存的网页提取中文正文，对照预览后复制 Markdown。保留标题、链接和表格，过滤常见导航与跟踪参数。把跨行、跨列的合并单元格展开为 Markdown 表格。">
 <meta property="og:url" content="https://lttlin.github.io/Web2Context/">
 <meta property="og:image" content="https://lttlin.github.io/share/Web2Context.png">
 <meta property="og:image:width" content="1200">
@@ -21,13 +21,13 @@
 <meta property="og:image:alt" content="Web2Context · Saved HTML to Markdown converter">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Web2Context — 中文网页正文提取与 HTML 转 Markdown">
-<meta name="twitter:description" content="从保存的网页提取中文正文，对照预览后复制 Markdown。粘贴 HTML 或打开已保存的网页，提取正文、作者和链接，过滤常见导航、广告和跟踪参数。">
+<meta name="twitter:description" content="从保存的网页提取中文正文，对照预览后复制 Markdown。保留标题、链接和表格，过滤常见导航与跟踪参数。把跨行、跨列的合并单元格展开为 Markdown 表格。">
 <meta name="twitter:image" content="https://lttlin.github.io/share/Web2Context.png">
 <meta name="twitter:image:alt" content="Web2Context · Saved HTML to Markdown converter">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Web2Context","url":"https://lttlin.github.io/Web2Context/","description":"从保存的网页提取中文正文，对照预览后复制 Markdown。粘贴 HTML 或打开已保存的网页，提取正文、作者和链接，过滤常见导航、广告和跟踪参数。","operatingSystem":"Any","browserRequirements":"JavaScript","applicationCategory":"UtilitiesApplication","screenshot":"https://lttlin.github.io/share/Web2Context.png","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/lttlin/Web2Context/blob/main/LICENSE","sameAs":"https://github.com/lttlin/Web2Context","featureList":"从保存的网页提取中文正文，对照预览后复制 Markdown。","mainEntityOfPage":"https://lttlin.github.io/zh/tools/web2context/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Web2Context","url":"https://lttlin.github.io/Web2Context/","description":"从保存的网页提取中文正文，对照预览后复制 Markdown。保留标题、链接和表格，过滤常见导航与跟踪参数。把跨行、跨列的合并单元格展开为 Markdown 表格。","operatingSystem":"Any","browserRequirements":"JavaScript","applicationCategory":"UtilitiesApplication","screenshot":"https://lttlin.github.io/share/Web2Context.png","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/lttlin/Web2Context/blob/main/LICENSE","sameAs":"https://github.com/lttlin/Web2Context","featureList":"从保存的网页提取中文正文，对照预览后复制 Markdown。","mainEntityOfPage":"https://lttlin.github.io/zh/tools/web2context/"}</script>
   <link rel="icon" type="image/svg+xml" href="./assets/mark-DJnaJrdx.svg">
-  <script type="module" crossorigin src="./assets/index-B42pvC3A.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BgaIC0AX.css">
+  <script type="module" crossorigin src="./assets/index-BETqQnhX.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BOvfAFEN.css">
 </head>
 <body>
   <header class="top">
@@ -50,6 +50,7 @@
         <div id="choices" hidden>
           <button data-demo="river">山水游记<span>图文与引用</span></button>
           <button data-demo="notes">观测笔记<span>表格与代码</span></button>
+          <button data-demo="library">借阅月报<span>合并单元格</span></button>
           <button data-demo="verify">验证页面<span>异常提示</span></button>
         </div>
       </div>
@@ -130,6 +131,7 @@
     <p>只处理你有权使用的内容。粘贴 HTML 源码，或拖入本地 .html、.htm 文件（最大 2 MiB）。首次粘贴会替换示例。</p>
     <h3>2　检查正文</h3>
     <p>编辑后会自动提取。按 ⌘ / Ctrl + Enter 也可立即提取。遇到验证页或空白页，请检查已保存的网页是否包含正文。</p>
+    <p>多行表头用「 / 」连接。合并单元格会在覆盖的位置重复原值，汇总数字前请核对原表。</p>
     <h3>3　导出 Markdown</h3>
     <p>切换到 Markdown 可核对链接。复制和下载都会保留 Markdown 格式。图片只保留地址，在其他阅读器中打开可能产生网络请求。</p>
     <div class="notice"><i data-lucide="shield-check"></i><p>内容只在当前页面处理，刷新后清除。不会运行网页脚本或加载外部图片。游记示例配图随应用提供。</p></div>
