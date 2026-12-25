@@ -54,7 +54,7 @@ let toastTimer: number
 let job: Worker | undefined
 let deadline: number
 let debounce: number
-let revision = 0
+let pendingImport: symbol | undefined
 
 function toast(message: string) {
   const toast = $('toast')
@@ -80,6 +80,7 @@ function switchView(markdown: boolean) {
 
 function placeholder(title: string, message: string) {
   result = undefined
+  $('toast').hidden = true
   copy.disabled = download.disabled = true
   $('placeholder').querySelector('h3')!.textContent = title
   $('placeholder').querySelector('p')!.textContent = message
@@ -163,7 +164,7 @@ function convert(explicit = false) {
 }
 
 function update(immediate: boolean) {
-  revision++
+  pendingImport = undefined
   cancel()
   paint()
   const html = source.value
@@ -205,7 +206,10 @@ source.addEventListener('paste', () => {
   }
 })
 source.addEventListener('input', () => {
-  if (demo) $('name').textContent = '编辑中的 HTML'
+  if (!source.value.trim()) {
+    options.url = ''
+    $('name').textContent = '未命名.html'
+  } else if (demo) $('name').textContent = '编辑中的 HTML'
   demo = undefined
   update(false)
 })
@@ -222,18 +226,31 @@ if (!/Mac|iPhone|iPad/.test(navigator.platform)) extract.querySelector('kbd')!.t
 
 async function importFile(files: FileList | null) {
   if (!files?.length) return
-  if (files.length !== 1 || !/\.html?$/i.test(files[0].name)) return toast('请选择一个 .html 或 .htm 文件')
+  function rejectFile(message: string) {
+    // A failed selection supersedes any earlier read. Restore the visible draft.
+    if (pendingImport) update(true)
+    toast(message)
+  }
+  if (files.length !== 1 || !/\.html?$/i.test(files[0].name)) return rejectFile('请选择一个 .html 或 .htm 文件')
   const item = files[0]
-  if (item.size > 2 * 1024 * 1024) return toast('文件超过 2 MiB，请导入较小的文件')
-  const request = ++revision
+  if (item.size > 2 * 1024 * 1024) return rejectFile('文件超过 2 MiB，请导入较小的文件')
+
+  const request = Symbol()
+  pendingImport = request
+  cancel()
+  placeholder('正在读取文件…', '')
+  status('idle', '正在读取文件…')
+  extract.disabled = true
+  $<HTMLButtonElement>('clear').disabled = false
   try {
-    const html = decodeFile(await item.arrayBuffer())
-    if (request !== revision) return
-    if (!html.trim() || html.includes('\0')) return toast('文件为空或无法识别，请检查内容')
+    const bytes = await item.arrayBuffer()
+    if (request !== pendingImport) return
+    const html = decodeFile(bytes)
+    if (!html.trim() || html.includes('\0')) return rejectFile('文件为空或无法识别，请检查内容')
     load(html, item.name)
     toast('已导入 HTML')
   } catch {
-    if (request === revision) toast('无法读取文件，请尝试另存为 UTF-8 编码')
+    if (request === pendingImport) rejectFile('无法读取文件，请尝试另存为 UTF-8 编码')
   }
 }
 
@@ -258,11 +275,13 @@ window.addEventListener('drop', event => {
 })
 
 copy.onclick = async () => {
-  if (!result) return
+  const current = result
+  if (!current) return
   try {
-    await navigator.clipboard.writeText(result.markdown)
-    toast('已复制 Markdown')
+    await navigator.clipboard.writeText(current.markdown)
+    if (current === result) toast('已复制 Markdown')
   } catch {
+    if (current !== result) return
     switchView(true)
     window.getSelection()?.selectAllChildren(raw)
     toast('已选中 Markdown，请按 ⌘ / Ctrl + C 复制')
@@ -315,7 +334,7 @@ form.onsubmit = event => {
   options.stripParams = form.stripParams.checked
   options.url = form.url.value.trim()
   prefs.close()
-  update(true)
+  if (!pendingImport) update(true)
 }
 $('help').onclick = () => $<HTMLDialogElement>('guide').showModal()
 document.querySelectorAll<HTMLDialogElement>('dialog').forEach(dialog => {
@@ -350,7 +369,7 @@ window.addEventListener('keydown', event => {
   if (document.querySelector('dialog[open]')) return
   if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
     event.preventDefault()
-    convert(true)
+    extract.click()
   }
   if (event.key === 'Escape') {
     if (!choices.hidden) {

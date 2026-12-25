@@ -3,6 +3,27 @@ import assert from 'node:assert/strict'
 import { extract } from '../src/extractor/index.ts'
 import { preview } from '../src/preview.ts'
 
+test('data labels must not drop table cells, shift numbers or remove totals', () => {
+  const result = extract(`<article><h1>来源统计</h1>
+    <p>相关推荐</p><div class="share">分享入口</div>
+    <table>
+      <tr><th>来源<th>占比<th>备注<th>人数
+      <tr><td><span>广告</span><td class="share">12%<td class="comment">周日暂停<td>600
+      <tr><td><p>相关推荐</p><td><span class="share">8%</span>
+        <td><span class="comment">周五开放</span><div class="ad-slot">促销</div>
+          <span hidden>隐藏字段</span><span class="hidden">隐藏字段</span>
+          <span aria-hidden="true">隐藏字段</span><script>忽略脚本</script><td>400
+      <tr class="ad-slot"><td colspan="4">付费推广</td></tr>
+      <tfoot class="table-footer"><tr><th>小计<td>20%<td>两项<td>1000</tfoot>
+    </table></article>`)
+  assert.equal(result.body, [
+    '| 来源 | 占比 | 备注 | 人数 |', '| --- | --- | --- | --- |',
+    '| 广告 | 12% | 周日暂停 | 600 |',
+    '| 相关推荐 | 8% | 周五开放 | 400 |',
+    '| 小计 | 20% | 两项 | 1000 |',
+  ].join('\n'))
+})
+
 test('three header levels collapse into full column paths without repeating rowspans', () => {
   const { body } = extract(`<table><caption>地面观测</caption>
     <thead>

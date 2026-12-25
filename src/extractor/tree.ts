@@ -34,14 +34,25 @@ const excluded = new Set([
 const noise = /(?:^|[\s_-])(?:ads?\d*|advert(?:isement|ising)?|sponsored|promotion|sidebar|nav(?:igation|bar)?|menu|breadcrumb[s]?|footer|site-header|masthead|logo|toolbar|social|share|sharing|like-btn|comments?|related|recommend(?:ation|ed)?s?|hot-list|pagination|pager|copyright|cookie[s]?|popup|subscribe|qrcode|qr-code|read-more|more-links|hidden)(?:$|[\s_-])/
 const noiseText = /^(?:(?:点击|扫码)?(?:关注我们|分享至|阅读原文|展开全文|返回顶部)|广告|相关推荐|猜你喜欢|上一篇|下一篇|打开APP阅读)[：: >»…]*$/i
 
-function skip(el: Element) {
+function noisyLabel(el: Element, tableData: boolean) {
+  const names = labels(el)
+  if (!tableData) return noise.test(names)
+  // Removing a cell shifts later values into the wrong columns. A table-footer
+  // is often the totals row, and share/comment can label ordinary data fields.
+  if (el.tagName === 'th' || el.tagName === 'td' || el.tagName === 'tfoot') {
+    return /(?:^|[\s_-])hidden(?:$|[\s_-])/.test(names)
+  }
+  return noise.test(names.replace(/(?:^|\s)(?:share|comments?)(?=\s|$)/g, ' '))
+}
+
+function skip(el: Element, tableData: boolean) {
   const style = attr(el, 'style')
   return excluded.has(el.tagName)
     || el.attrs.some(a => a.name === 'hidden' || a.name === 'inert')
     || attr(el, 'aria-hidden') === 'true'
     || /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/i.test(style)
     || /^(navigation|banner|complementary|contentinfo|dialog|advertisement)$/.test(attr(el, 'role'))
-    || noise.test(labels(el))
+    || noisyLabel(el, tableData)
 }
 
 export function parsePage(html: string) {
@@ -65,10 +76,10 @@ export function parsePage(html: string) {
         length += compact(child.value).length
         return true
       }
-      if (!isElement(child) || skip(child)) return false
+      if (!isElement(child) || skip(child, tableData)) return false
       if (el.tagName === 'body' && child.tagName === 'header'
         && !child.childNodes.some(n => isElement(n) && ['h1', 'h2', 'time'].includes(n.tagName))) return false
-      if (['a', 'p', 'span', 'div'].includes(child.tagName)
+      if (!tableData && ['a', 'p', 'span', 'div'].includes(child.tagName)
         && child.childNodes.length === 1 && 'value' in child.childNodes[0]
         && noiseText.test(plain(child))) return false
       const sub = clean(child, depth + 1, tableData)
