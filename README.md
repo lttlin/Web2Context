@@ -1,23 +1,16 @@
 # Web2Context
 
-**[在线试用 ↗](https://lttlin.github.io/Web2Context/)** · [上手示例](https://lttlin.github.io/zh/tools/web2context/) · [全部工具](https://lttlin.github.io/zh/)
-
 [English](README.en.md) · [MIT](LICENSE)
 
-把保存的中文网页或粘贴的 HTML 转为 Markdown。左侧编辑源码，右侧核对排版和 Markdown，确认后复制或下载 `.md`。也可以在终端批量转换。所有转换都在本机完成。
+**[对照源码读正文 ↗](https://lttlin.github.io/Web2Context/)**
+
+## 三次引用，两条脚注
+
+试试[《方志里的两座渡口》](examples/footnotes.html)。正文第一次和第三次引用的是同一条注释。切到 Markdown，应该能数到三处引用，文末只写了两条定义。
+
+把自己保存的网页拖进来，左边核对 HTML，右边看正文。先检查标题、出处、表格和脚注，再复制 Markdown。整目录的旧网页可以交给命令行处理。
 
 ![Web2Context 的双栏工作台，左侧为新安江游记源码，右侧为提取的图文](docs/workspace.png)
-
-## 在本地运行
-
-准备 Node.js 24 或更高版本和 npm。在仓库根目录执行以下命令。
-
-```sh
-npm ci
-npm run dev
-```
-
-打开 [http://127.0.0.1:4315](http://127.0.0.1:4315)。开发和预览服务都只监听本机，端口占用时会退出。要检查静态构建，请先停掉开发服务，再运行 `npm run build` 和 `npm run preview`。通过 HTTP 打开构建结果，直接双击 HTML 文件可能无法启动 Worker。
 
 ## 提取一篇文章
 
@@ -133,3 +126,18 @@ npx --yes --package @playwright/cli@0.1.27 playwright-cli --session web2context4
 ## 项目说明
 
 产品方向参考 [webxtract](https://github.com/taehnkim/webxtract)。本项目采用独立的规则提取器，预览使用 [markdown-it](https://github.com/markdown-it/markdown-it)，界面图标来自 [Lucide](https://lucide.dev/)。项目使用 [MIT 许可证](LICENSE)，署名 Web2Context contributors。
+
+## 启动本地提取器
+
+准备 Node.js 24 或更高版本和 npm。在仓库根目录执行以下命令。
+
+```sh
+npm ci
+npm run dev
+```
+
+打开 [http://127.0.0.1:4315](http://127.0.0.1:4315)。开发和预览服务都只监听本机，端口占用时会退出。要检查静态构建，请先停掉开发服务，再运行 `npm run build` 和 `npm run preview`。通过 HTTP 打开构建结果，直接双击 HTML 文件可能无法启动 Worker。
+
+---
+
+[返回工具集](https://lttlin.github.io/zh/) · [图文指南](https://lttlin.github.io/zh/tools/web2context/)

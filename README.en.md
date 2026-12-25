@@ -1,23 +1,16 @@
 # Web2Context
 
-**[Live demo ↗](https://lttlin.github.io/Web2Context/)** · [Quick guide](https://lttlin.github.io/tools/web2context/) · [All tools](https://lttlin.github.io/)
-
 [简体中文](README.md) · [MIT](LICENSE)
 
-Turn saved Chinese web pages or pasted HTML into Markdown. Edit the source in the browser, compare the preview and Markdown, then copy or download a `.md` file. You can also convert multiple local files from the terminal. The interface is in Simplified Chinese.
+**[Compare HTML and Markdown ↗](https://lttlin.github.io/Web2Context/)**
+
+## Three citations, two notes
+
+Open [the local history sample](examples/footnotes.html). Its first and third references point to the same note. In the Markdown output you should find **three references and two definitions**.
+
+Web2Context extracts articles from HTML you already saved. Check the reading view beside the source, then copy the Markdown. The same extractor handles batches from the terminal. The editor labels are in Chinese.
 
 ![Web2Context showing HTML and the extracted travel essay side by side](docs/workspace.png)
-
-## Run locally
-
-Use Node.js 24 or later and npm. Run these commands in the repository root.
-
-```sh
-npm ci
-npm run dev
-```
-
-Open [http://127.0.0.1:4315](http://127.0.0.1:4315). Both development and preview servers bind to loopback and exit if the port is occupied. To inspect the static build, stop the dev server, run `npm run build`, then `npm run preview`. Serve the build over HTTP so the browser can start the worker.
 
 ## Extract an article
 
@@ -133,3 +126,18 @@ npx --yes --package @playwright/cli@0.1.27 playwright-cli --session web2context4
 ## Credits
 
 Inspired by [webxtract](https://github.com/taehnkim/webxtract). Web2Context uses its own rule-based extractor, [markdown-it](https://github.com/markdown-it/markdown-it) for preview and [Lucide](https://lucide.dev/) for interface icons. Released under the [MIT License](LICENSE) by Web2Context contributors.
+
+## Start the local extractor
+
+Use Node.js 24 or later and npm. Run these commands in the repository root.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [http://127.0.0.1:4315](http://127.0.0.1:4315). Both development and preview servers bind to loopback and exit if the port is occupied. To inspect the static build, stop the dev server, run `npm run build`, then `npm run preview`. Serve the build over HTTP so the browser can start the worker.
+
+---
+
+[Field guide](https://lttlin.github.io/tools/web2context/) · [Other projects](https://lttlin.github.io/)
