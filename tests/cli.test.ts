@@ -96,3 +96,19 @@ test('merged tables match browser extraction in Markdown, strict JSON and text-o
   assert.equal(JSON.parse(huge.stdout).warning, 'complex')
   assert.match(huge.stderr, /复杂/)
 })
+
+test('footnotes use the same numbering, formatting and cleanup in every CLI mode', () => {
+  const path = 'examples/footnotes.html'
+  const source = readFileSync(path, 'utf8')
+  const result = run([path])
+  assert.equal(result.status, 0)
+  assert.equal(result.stdout, extract(source).markdown)
+  const row = JSON.parse(run(['--json', '--strip-params', path]).stdout)
+  assert.equal(row.markdown, extract(source, { stripParams: true }).markdown)
+  assert.equal(row.cleanedLinks, 1)
+  assert.doesNotMatch(row.markdown, /sheet=4|utm_source|返回正文|抄本校记/)
+  const text = run(['--body-only', '--no-links', '--no-images'], source)
+  assert.equal(text.stdout, extract(source, { links: false, images: false }).body + '\n')
+  assert.ok(text.stdout.includes('    参见卷四舆图。'))
+  assert.equal(text.stdout.match(/\[\^1\]/g)?.length, 3)
+})

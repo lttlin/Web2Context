@@ -29,10 +29,12 @@ export const plain = (node: Node) => compact(text(node))
 const excluded = new Set([
   'script', 'style', 'noscript', 'template', 'svg', 'math', 'canvas', 'iframe',
   'object', 'embed', 'video', 'audio', 'link', 'meta', 'base', 'title',
-  'form', 'button', 'select', 'input', 'textarea', 'dialog', 'nav', 'aside', 'footer',
+  'form', 'button', 'select', 'input', 'textarea', 'dialog', 'nav',
 ])
-const noise = /(?:^|[\s_-])(?:ads?\d*|advert(?:isement|ising)?|sponsored|promotion|sidebar|nav(?:igation|bar)?|menu|breadcrumb[s]?|footer|site-header|masthead|logo|toolbar|social|share|sharing|like-btn|comments?|related|recommend(?:ation|ed)?s?|hot-list|pagination|pager|copyright|cookie[s]?|popup|subscribe|qrcode|qr-code|read-more|more-links|hidden)(?:$|[\s_-])/
+const noise = /(?:^|[\s_-])(?:ads?\d*|advert(?:isement|ising)?|sponsored|promotion|nav(?:igation|bar)?|menu|breadcrumb[s]?|site-header|masthead|logo|toolbar|social|share|sharing|like-btn|comments?|related|recommend(?:ation|ed)?s?|hot-list|pagination|pager|copyright|cookie[s]?|popup|subscribe|qrcode|qr-code|read-more|more-links|hidden)(?:$|[\s_-])/
 const noiseText = /^(?:(?:点击|扫码)?(?:关注我们|分享至|阅读原文|展开全文|返回顶部)|广告|相关推荐|猜你喜欢|上一篇|下一篇|打开APP阅读)[：: >»…]*$/i
+
+const margin = /(?:^|[\s_-])(?:sidebar|footer)(?:$|[\s_-])/
 
 function noisyLabel(el: Element, tableData: boolean) {
   const names = labels(el)
@@ -42,7 +44,7 @@ function noisyLabel(el: Element, tableData: boolean) {
   if (el.tagName === 'th' || el.tagName === 'td' || el.tagName === 'tfoot') {
     return /(?:^|[\s_-])hidden(?:$|[\s_-])/.test(names)
   }
-  return noise.test(names.replace(/(?:^|\s)(?:share|comments?)(?=\s|$)/g, ' '))
+  return margin.test(names) || noise.test(names.replace(/(?:^|\s)(?:share|comments?)(?=\s|$)/g, ' '))
 }
 
 function skip(el: Element, tableData: boolean) {
@@ -51,7 +53,7 @@ function skip(el: Element, tableData: boolean) {
     || el.attrs.some(a => a.name === 'hidden' || a.name === 'inert')
     || attr(el, 'aria-hidden') === 'true'
     || /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/i.test(style)
-    || /^(navigation|banner|complementary|contentinfo|dialog|advertisement)$/.test(attr(el, 'role'))
+    || /^(navigation|banner|dialog|advertisement)$/.test(attr(el, 'role'))
     || noisyLabel(el, tableData)
 }
 
@@ -61,40 +63,61 @@ export function parsePage(html: string) {
   const head = root.childNodes.find(n => isElement(n) && n.tagName === 'head') as Element
   const body = root.childNodes.find(n => isElement(n) && n.tagName === 'body') as Element | undefined
   if (!body) return
-  const elements: Element[] = []
-  const stats = new Map<Element, { length: number; links: number; blocks: number }>()
+  const margins: Element[] = []
   let count = 0
   function clean(el: Element, depth: number, inTable = false) {
     if (depth > 180 || ++count > 100_000) throw new RangeError('Page structure too complex')
-    // Keep cell content in the table. A nested "article-content" or byline
-    // is data, not a candidate for the enclosing page's article or metadata.
     const tableData = inTable || el.tagName === 'table'
-    if (!tableData) elements.push(el)
-    let length = 0, links = 0, blocks = 0
     el.childNodes = el.childNodes.filter(child => {
-      if ('value' in child) {
-        length += compact(child.value).length
-        return true
-      }
+      if ('value' in child) return true
       if (!isElement(child) || skip(child, tableData)) return false
       if (el.tagName === 'body' && child.tagName === 'header'
         && !child.childNodes.some(n => isElement(n) && ['h1', 'h2', 'time'].includes(n.tagName))) return false
       if (!tableData && ['a', 'p', 'span', 'div'].includes(child.tagName)
         && child.childNodes.length === 1 && 'value' in child.childNodes[0]
         && noiseText.test(plain(child))) return false
-      const sub = clean(child, depth + 1, tableData)
-      length += sub.length
-      links += sub.links
-      blocks += sub.blocks
+      clean(child, depth + 1, tableData)
+      // Footnotes can live in an aside or a footer. Keep those fragments
+      // sanitized and searchable, out of article scoring and metadata.
+      if (child.tagName === 'aside' || child.tagName === 'footer'
+        || /^(complementary|contentinfo)$/.test(attr(child, 'role')) || (!tableData && margin.test(labels(child)))) {
+        margins.push(child)
+        return false
+      }
       return true
     })
+  }
+  clean(body, 0)
+  return { body, head, margins }
+}
+
+export type Page = NonNullable<ReturnType<typeof parsePage>>
+
+export function selectArticle(body: Element, notes: Set<Element>) {
+  const elements: Element[] = []
+  const stats = new Map<Element, { length: number; links: number; blocks: number }>()
+  function measure(el: Element, inTable = false) {
+    // Cell data is never a candidate for article selection or metadata.
+    const tableData = inTable || el.tagName === 'table'
+    if (!tableData) elements.push(el)
+    let length = 0, links = 0, blocks = 0
+    if (notes.size) el.childNodes = el.childNodes.filter(n => !isElement(n) || !notes.has(n))
+    for (const child of el.childNodes) {
+      if ('value' in child) length += compact(child.value).length
+      else if (isElement(child)) {
+        const sub = measure(child, tableData)
+        length += sub.length
+        links += sub.links
+        blocks += sub.blocks
+      }
+    }
     if (el.tagName === 'a') links = length
     if (['p', 'table', 'pre', 'blockquote', 'li'].includes(el.tagName)) blocks++
     const metric = { length, links, blocks }
     stats.set(el, metric)
     return metric
   }
-  clean(body, 0)
+  measure(body)
 
   // Score a whole container so siblings such as tables and figures stay together.
   let best = -Infinity
@@ -114,7 +137,7 @@ export function parsePage(html: string) {
       best = score
     }
   }
-  return { article, head, elements, body }
+  return { article, elements }
 }
 
-export type Page = NonNullable<ReturnType<typeof parsePage>>
+export type Selection = ReturnType<typeof selectArticle>

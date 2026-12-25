@@ -1,6 +1,7 @@
 import { escapeText, httpUrl, render, type ExtractOptions } from './markdown.ts'
-import { metadata } from './metadata.ts'
-import { compact, parsePage, plain } from './tree.ts'
+import { footnotes } from './footnotes.ts'
+import { headMetadata, metadata } from './metadata.ts'
+import { compact, parsePage, plain, selectArticle } from './tree.ts'
 
 export type { ExtractOptions }
 
@@ -34,12 +35,15 @@ export function extract(html: string, options: ExtractOptions = {}): Extraction 
   try {
     const page = parsePage(html)
     if (!page) return empty('missing')
-    const info = metadata(page)
+    const head = headMetadata(page.head)
+    const source = httpUrl(options.url || '') || httpUrl(head.canonical)
+    const base = head.base ? httpUrl(head.base, source) : undefined
+    const notes = footnotes(page, source, base)
+    const selection = selectArticle(page.body, notes.detached)
+    const info = metadata(selection, head)
     const visible = plain(page.body)
     if (visible.length < 1200 && (gate.test(info.title) || gate.test(visible))) return empty('verification')
-    const source = httpUrl(options.url || '') || httpUrl(info.canonical)
-    const base = httpUrl(info.base, source) || source
-    const { body, images, cleanedLinks, textLength } = render(page.article, info.omit, base, options)
+    const { body, images, cleanedLinks, textLength } = render(selection.article, info.omit, base || source, options, notes)
     if (!body || loading.test(body)) return empty('missing')
     const title = compact(info.title)
     const author = options.metadata === false ? '' : compact(info.author)

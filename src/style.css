@@ -188,6 +188,10 @@ kbd { background: #ffffff24; font: 13px/21px -apple-system, sans-serif; border-r
 #prose :is(h1,h2,h3,h4,h5,h6) + * { margin-top: 0 }
 #prose :first-child { margin-top: 0 }
 #prose img { width: 100%; aspect-ratio: 2.8; object-fit: cover; display: block; border-radius: 9px }
+#prose .note-ref { color: var(--accent); font-size: .76em; line-height: 0; margin-inline: .12em }
+#prose .footnotes { border-top: 1px solid var(--line); padding-top: 15px; font-size: .9em }
+#prose .footnotes h2 { font-size: 1.08em; margin-top: 0 }
+#prose .footnotes :is(li, p) + * { margin-top: .48em }
 #prose .link { color: var(--accent); border-bottom: 1px dotted }
 #prose .image { font-size: .875em; display: inline-block; padding: 6px 10px; background: var(--bg); color: var(--muted); border-radius: 6px; line-height: 1.6 }
 #prose blockquote { padding: 12px 17px; background: var(--tint); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0 }

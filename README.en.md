@@ -26,7 +26,26 @@ Open [http://127.0.0.1:4315](http://127.0.0.1:4315). Both development and previe
 3. Open **提取设置** to toggle the byline and date, image references and text links. An optional page URL resolves relative paths locally. HTML `<base>` is respected and the canonical URL or `og:url` can supply a missing page address.
 4. Switch between **预览** (preview) and **Markdown**. **复制** copies the Markdown and **下载** saves it as UTF-8. If the browser denies clipboard access, the app selects the Markdown for manual copying.
 
-**载入示例** loads an original [travel journal](examples/river.html), [field notebook](examples/notes.html), [library report](examples/library.html) or [verification screen](examples/verify.html). The travel demo uses a bundled AI-generated [river illustration](examples/river.webp). To display the relative image reference in another reader, put the image next to the exported Markdown.
+**载入示例** loads an original [travel journal](examples/river.html), [field notebook](examples/notes.html), [library report](examples/library.html), [annotated essay](examples/footnotes.html) or [verification screen](examples/verify.html). The travel demo uses a bundled AI-generated [river illustration](examples/river.webp). To display the relative image reference in another reader, put the image next to the exported Markdown.
+
+## Review footnotes
+
+Choose **载入示例 → 方志札记** or run `node scripts/extract.ts examples/footnotes.html`. The original essay cites notes 7, 2 and 7. The preview shows [1], [2] and [1] with two entries under **脚注**. Switch to **Markdown** to check the exported references.
+
+```markdown
+新志从堤角算起[^1]。……刻着「北埠」的条石[^2]。……同一把尺子[^1]。
+
+[^1]: 旧志所记为**沿堤里程**，并非直线距离。
+
+    参见[卷四舆图](https://example.org/gazette/ferries/map?sheet=4)。
+
+[^2]: 「埠」指临水停船的地方。
+```
+
+- The extractor recognizes `role="doc-noteref"` with `doc-footnote`, `doc-endnote` or a `doc-endnotes` list, and common `sup` citations. It looks for note markup, conventional IDs such as `fn-2`, or a list item linking back to the citation. Ordinary superscripts, navigation anchors and unrelated lists keep their usual handling.
+- Numbering follows first use in the selected body. Repeated references share one definition. Only cited entries are pulled from asides, footers and note sections. Return links are removed. Note text, links and images follow the same export and URL cleanup options as the article. Disabling text links keeps the numbering. Preview markers and links are inert.
+- Only unambiguous same-document targets qualify. Path-bearing references require a known page URL and a matching resolved address, including the query. HTML `<base>` can change the destination. Missing, duplicate, hidden or empty targets leave the available citation text in place. References inside notes are not followed recursively. No remote page is requested.
+- Use a Markdown reader with footnote support. Rendering of multiple paragraphs, tables and repeated references can vary by reader.
 
 ## Review merged tables
 
@@ -101,7 +120,7 @@ npm run evaluate
 npm run build
 ```
 
-The test suite covers extraction, formatting, input isolation, decoding and filenames. The evaluation compares twelve original Chinese fixtures against [explicit checks](tests/cases.ts). It counts required body and formatting fragments present, noise fragments absent, exact metadata fields (including expected blanks) and matching warning states. It reports mismatches and exits with a nonzero status on a regression. To add coverage, write a local HTML file in [tests/fixtures](tests/fixtures) and add its expectations to the cases file. This small regression suite does not measure accuracy across the web.
+The test suite covers extraction, formatting, input isolation, decoding and filenames. The evaluation compares thirteen original Chinese fixtures against [explicit checks](tests/cases.ts). It counts required body and formatting fragments present, noise fragments absent, exact metadata fields (including expected blanks) and matching warning states. It reports mismatches and exits with a nonzero status on a regression. To add coverage, write a local HTML file in [tests/fixtures](tests/fixtures) and add its expectations to the cases file. This small regression suite does not measure accuracy across the web.
 
 For browser checks, serve the app on port 4315 and run these commands in a second terminal. The test uses the loopback port of the opened page, so you can change the example URL to match your preview port. It needs local Chrome and Playwright CLI, uses a separate browser session, writes and reads clipboard test data, and saves downloads under `output/playwright/`.
 

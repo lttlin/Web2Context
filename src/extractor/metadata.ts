@@ -1,4 +1,4 @@
-import { attr, isElement, labels, plain, text, type Element, type Page } from './tree.ts'
+import { attr, isElement, labels, plain, text, type Element, type Selection } from './tree.ts'
 
 const authorLabel = /(?:^|[\s_-])(?:author|writer|editor-name|js_name|nickname)(?:$|[\s_-])/
 const dateLabel = /(?:^|[\s_-])(?:date|time|publish_time|published|pubdate|date-published)(?:$|[\s_-])/
@@ -53,7 +53,7 @@ function structuredMetadata(head: Element) {
   }
 }
 
-export function metadata({ article, head, elements }: Page) {
+export function headMetadata(head: Element) {
   const structured = structuredMetadata(head)
   const tags = new Map<string, string>()
   let canonical = '', base = ''
@@ -67,6 +67,10 @@ export function metadata({ article, head, elements }: Page) {
     if (el.tagName === 'base') base = attr(el, 'href')
   }
   const get = (...keys: string[]) => keys.map(k => tags.get(k)).find(Boolean) ?? ''
+  return { get, structured, base, canonical: canonical || get('og:url') }
+}
+
+export function metadata({ article, elements }: Selection, { get, structured }: ReturnType<typeof headMetadata>) {
   const inside = new Set<Element>()
   function visit(el: Element) {
     if (el.tagName === 'table') return
@@ -110,5 +114,5 @@ export function metadata({ article, head, elements }: Page) {
   }
   author ||= structured?.author || ''
   date ||= structured?.date || ''
-  return { title, author, date, omit, base, canonical: canonical || get('og:url') }
+  return { title, author, date, omit }
 }

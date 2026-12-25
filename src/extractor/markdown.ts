@@ -1,4 +1,5 @@
-import { createTableRenderer } from './table.ts'
+import type { Footnotes } from './footnotes.ts'
+import { createTableRenderer, tableBudget } from './table.ts'
 import { cleanDestination } from './links.ts'
 import { attr, compact, isElement, text, type Element } from './tree.ts'
 
@@ -65,7 +66,7 @@ const blocks = new Set([
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'center',
 ])
 
-export function render(article: Element, omit: Set<Element>, base: string, options: ExtractOptions) {
+export function render(article: Element, omit: Set<Element>, base: string, options: ExtractOptions, notes: Footnotes) {
   let images = 0
   let cleanedLinks = 0
   // Measure article text before inserting Markdown, URLs or image destinations.
@@ -93,7 +94,8 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
     const parts: string[] = []
     let inline = ''
     function flush() {
-      const value = inline.trim()
+      // A colon after a leading reference would turn the line into a definition.
+      const value = inline.trim().replace(/^(\[\^\d+\]):/, '$1\\:')
       if (value) parts.push(value)
       inline = ''
     }
@@ -116,10 +118,38 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
     return parts.join('\n\n')
   }
 
-  const table = createTableRenderer(children)
+  // A note referenced in a table cell can have its own tables. Keep the
+  // nested-table queues separate, sharing the article's expansion limits.
+  const budget = tableBudget()
+  const table = createTableRenderer(children, budget)
+  const noteTable = createTableRenderer(children, budget)
+  const marks = new Map<Element, string>()
+  const definitions: string[] = []
+  let inNote = false
+
+  function reference(note: Element) {
+    // Render once, on first use. An empty result (e.g. an image disabled in
+    // settings) leaves the original label in place without a numbering gap.
+    if (marks.has(note)) return marks.get(note)
+    const length = textLength
+    inNote = true
+    const value = children(note)
+    inNote = false
+    textLength = length
+    const mark = value ? '[^' + (definitions.length + 1) + ']' : ''
+    if (value) definitions.push(mark + ': ' + value.replace(/\n(?!\n)/g, '\n    '))
+    marks.set(note, mark)
+    return mark
+  }
 
   function format(el: Element): string {
     const tag = el.tagName
+    if (inNote && (notes.back.has(el) || notes.detached.has(el))) return ''
+    const target = !inNote && notes.references.get(el)
+    if (target) {
+      const mark = reference(target)
+      if (mark) return mark
+    }
     if (tag === 'br') return '  \n'
     if (tag === 'hr') return '---'
     if (tag === 'pre') {
@@ -156,15 +186,18 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
       if (changed) cleanedLinks++
       return alt
     }
-    if (tag === 'table') return table(el)
+    if (tag === 'table') return inNote ? noteTable(el) : table(el)
     if (tag === 'ul' || tag === 'ol') {
       let index = Number.parseInt(attr(el, 'start')) || 1
-      return el.childNodes.filter(isElement).filter(c => c.tagName === 'li').map(li => {
+      return el.childNodes.filter(isElement).filter(c => c.tagName === 'li' && !notes.detached.has(c)).map(li => {
         const bullet = tag === 'ul' ? '- ' : index++ + '. '
         return bullet + children(li).replace(/\n/g, '\n' + ' '.repeat(bullet.length))
       }).join('\n')
     }
     const value = children(el)
+    if (!value && tag === 'a' && (target || attr(el, 'role') === 'doc-noteref')) {
+      return escapeText(compact(attr(el, 'aria-label') || attr(el, 'title')))
+    }
     if (!value) return ''
     if (/^h[1-6]$/.test(tag)) return '#'.repeat(Number(tag[1])) + ' ' + compact(value)
     if (tag === 'blockquote') return value.split('\n').map(line => '> ' + line).join('\n')
@@ -181,6 +214,7 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
     return value
   }
 
-  const body = children(article)
+  const content = children(article)
+  const body = [content, ...definitions].join('\n\n')
   return { body, images, cleanedLinks, textLength }
 }

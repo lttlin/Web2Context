@@ -7,6 +7,7 @@ import {
 import river from '../examples/river.html?raw'
 import notes from '../examples/notes.html?raw'
 import library from '../examples/library.html?raw'
+import footnotes from '../examples/footnotes.html?raw'
 import verify from '../examples/verify.html?raw'
 import photo from '../examples/river.webp'
 import { decodeFile, filename } from './files.ts'
@@ -15,7 +16,7 @@ import type { ExtractOptions } from './extractor/index.ts'
 import { feedback } from './feedback.ts'
 import type { Request, Response } from './worker.ts'
 
-const demos = { river, notes, library, verify }
+const demos = { river, notes, library, footnotes, verify }
 type Demo = keyof typeof demos
 
 createIcons({ icons: {

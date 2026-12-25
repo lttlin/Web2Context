@@ -26,7 +26,26 @@ npm run dev
 3. 在「提取设置」选择是否保留作者和日期、图片链接及文字链接。可填网页原址以补全相对地址，工具不会请求该网址。HTML 的 `<base>` 会参与解析，缺少原址时尝试 canonical 和 `og:url`。
 4. 在「预览」和「Markdown」之间切换。两种视图中的复制和下载都导出同一份 UTF-8 Markdown。若浏览器拒绝剪贴板访问，应用会选中源码供手动复制。
 
-「载入示例」提供 [山水游记](examples/river.html)、[观测笔记](examples/notes.html)、[借阅月报](examples/library.html) 和 [验证页面](examples/verify.html)。游记的 AI 生成配图 [river.webp](examples/river.webp) 随项目提供。导出的游记用相对路径引用它，在其他阅读器预览时请把图片放到 Markdown 文件旁。
+「载入示例」提供 [山水游记](examples/river.html)、[观测笔记](examples/notes.html)、[借阅月报](examples/library.html)、[方志札记](examples/footnotes.html) 和 [验证页面](examples/verify.html)。游记的 AI 生成配图 [river.webp](examples/river.webp) 随项目提供。导出的游记用相对路径引用它，在其他阅读器预览时请把图片放到 Markdown 文件旁。
+
+## 核对脚注
+
+选择「载入示例 → 方志札记」，或运行 `node scripts/extract.ts examples/footnotes.html`。原文三次引用的标号依次为 7、2、7。预览中的上标依次为 [1]、[2]、[1]，文末「脚注」只有两条。切换到「Markdown」可核对导出的标记。
+
+```markdown
+新志从堤角算起[^1]。……刻着「北埠」的条石[^2]。……同一把尺子[^1]。
+
+[^1]: 旧志所记为**沿堤里程**，并非直线距离。
+
+    参见[卷四舆图](https://example.org/gazette/ferries/map?sheet=4)。
+
+[^2]: 「埠」指临水停船的地方。
+```
+
+- 支持 `role="doc-noteref"` 对应的 `doc-footnote`、`doc-endnote` 和 `doc-endnotes` 列表，也识别常见的 `sup` 引用。目标需有脚注标记、`fn-2` 等常见编号，或从列表项指回引用处的回链。普通上标、目录链接和文末列表保留原有处理方式。
+- 按选中正文里的首次引用编号。同一目标只导出一次，去掉回链。侧栏、页脚和脚注区只补入实际引用的条目。注释里的文字链接、图片和地址清理沿用提取设置。关闭文字链接仍保留编号。预览中的标号和链接均为静态文本。
+- 只关联能确认指向本页的锚点。带路径的引用需要已知网页原址，解析后路径和查询参数都要相符。`<base>` 可能改变跳转目标。目标缺失、重复、被隐藏或清理后为空时保留可用的引用文字。不会递归展开注释中的其他注释，也不会请求外部页面。
+- 请用支持脚注语法的 Markdown 阅读器查看导出结果。不同阅读器对多段注释、表格和重复引用的排版可能不同。
 
 ## 核对合并表格
 
@@ -101,7 +120,7 @@ npm run evaluate
 npm run build
 ```
 
-`npm test` 覆盖解析、格式、输入安全、编码和文件名等行为。`npm run evaluate` 读取 12 个原创中文样例，对照 [检查点](tests/cases.ts) 统计正文与格式片段命中数、应排除片段的缺席数、标题作者日期逐字段匹配数（含应为空的字段）和页面提示匹配数。任一检查点失败时会列出偏差并返回非零退出码。添加样例时，把自写 HTML 放到 [tests/fixtures](tests/fixtures)，在检查点文件中添加预期值。该评测适用于回归检查，不能代表全网准确率。
+`npm test` 覆盖解析、格式、输入安全、编码和文件名等行为。`npm run evaluate` 读取 13 个原创中文样例，对照 [检查点](tests/cases.ts) 统计正文与格式片段命中数、应排除片段的缺席数、标题作者日期逐字段匹配数（含应为空的字段）和页面提示匹配数。任一检查点失败时会列出偏差并返回非零退出码。添加样例时，把自写 HTML 放到 [tests/fixtures](tests/fixtures)，在检查点文件中添加预期值。该评测适用于回归检查，不能代表全网准确率。
 
 如需复跑浏览器交互，可在 4315 端口启动应用，并在另一终端按下列步骤运行。需要本地 Chrome 和 Playwright CLI。测试使用独立会话，按打开的本机端口运行。可将示例网址的端口换成实际的预览端口。测试会读写测试剪贴板，并将下载留在 `output/playwright/`。
 

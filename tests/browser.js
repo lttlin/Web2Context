@@ -72,8 +72,60 @@ async page => {
   check(await article.evaluate(el => document.activeElement === el), 'Focus trapped inside table')
   await page.setViewportSize({ width: 1366, height: 850 })
   await focusableTable.waitFor({ state: 'detached' })
+  await button('载入示例').click()
+  await page.locator('#choices [data-demo="footnotes"]').click()
+  await ready('方志里的两座渡口')
+  const marks = page.locator('#prose sup.note-ref')
+  const footnotes = page.getByRole('region', { name: '脚注' })
+  check((await marks.allTextContents()).join() === '[1],[2],[1]', 'Note numbering and reuse')
+  check(await footnotes.locator('li').count() === 2 && await footnotes.locator('strong').textContent() === '沿堤里程', 'Note list and formatting')
+  check(await footnotes.locator('.link').getAttribute('title') === 'https://example.org/gazette/ferries/map?sheet=4', 'Note URL cleanup')
+  const notesMarkdown = await markdown()
+  check(notesMarkdown.includes('同一把尺子[^1]') && notesMarkdown.includes('\n\n    参见[卷四舆图]') &&
+    !/返回正文|↩|抄本校记|utm_source/.test(notesMarkdown), 'Unexpected note export')
+  await button('Markdown').click()
+  await button('复制').click()
+  await page.getByText('已复制 Markdown').waitFor()
+  check(await page.evaluate(() => navigator.clipboard.readText()) === notesMarkdown, 'Footnote clipboard')
+  const notesDownload = page.waitForEvent('download')
+  await button('下载').click()
+  await (await notesDownload).saveAs('output/playwright/footnotes.md')
+  await button('预览').click()
+  await page.setViewportSize({ width: 390, height: 812 })
+  await article.focus()
+  await page.keyboard.press('End')
+  await page.waitForFunction(() => {
+    const box = document.querySelector('#article')
+    return box.scrollHeight - box.scrollTop - box.clientHeight < 2
+  })
+  check(await article.evaluate(el => el.scrollWidth <= el.clientWidth) &&
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Footnotes overflow on mobile')
+  check(await footnotes.locator('li').last().evaluate(el => el.getBoundingClientRect().bottom <=
+    el.closest('article').getBoundingClientRect().bottom + 1), 'Last footnote unreachable')
+  await button('提取设置').click()
+  await page.getByLabel('保留文字链接').uncheck()
+  await button('应用设置').click()
+  await ready('方志里的两座渡口')
+  check((await markdown()).includes('参见卷四舆图。') && await footnotes.locator('.link').count() === 0 &&
+    await marks.count() === 3, 'Link option removed note references or left active links')
+  await button('提取设置').click()
+  await button('恢复默认').click()
+  await button('应用设置').click()
+  await ready('方志里的两座渡口')
+  await source.fill('<article><h1>校对</h1><p>缺注<a role="doc-noteref" href="#lost">甲</a>和短注' +
+    '<sup><a href="#fn1">1</a></sup></p></article><aside id="fn1" role="doc-footnote">' +
+    '<script>window.inputExecuted=true</script><a href="javascript:bad()">一行</a>' +
+    '<img src="https://example.org/map.png" alt="附图"></aside>')
+  await page.keyboard.press('Control+Enter')
+  await ready('校对')
+  check(await marks.count() === 1 && (await article.textContent()).includes('缺注甲') &&
+    (await footnotes.textContent()).includes('一行'), 'Missing or short footnote')
+  check(await footnotes.locator('img, script, a, iframe').count() === 0 &&
+    await footnotes.locator('.image').count() === 1 && !/javascript:|inputExecuted/.test(await markdown()), 'Footnote resources not isolated')
+  await page.setViewportSize({ width: 1366, height: 850 })
   await page.locator('input[type=file]').setInputFiles('tests/fixtures/workshop.html')
   await ready('蓝印工坊开放日')
+  check(await marks.count() === 0 && await footnotes.count() === 0, 'Footnotes leaked between documents')
   check(await library.count() === 2 && await library.first().locator('tbody tr').count() === 2, 'Nested rows escaped into parent')
   check(await library.last().locator('code').first().textContent() === 'A|1', 'Nested pipe in inline code')
   await source.fill('<table><tr><td colspan="999999999">过宽</table>')
@@ -244,5 +296,5 @@ async page => {
 
   check(!outbound.length, 'Unexpected requests ' + outbound.join(', '))
   check(!errors.length, errors.join(', '))
-  return 'Paste, import, merged and nested tables, size limits, preview, settings, clipboard, download, warnings, isolation and mobile checks passed'
+  return 'Paste, import, footnotes, merged and nested tables, size limits, preview, settings, clipboard, download, warnings, isolation and mobile checks passed'
 }

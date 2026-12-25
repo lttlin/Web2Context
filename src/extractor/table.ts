@@ -89,7 +89,9 @@ function layout(groups: Group[], content: Content, budget: Budget) {
       if (cells.length) rows.push({ cells, columnHeaders: columnHeaders && hasHeader, explicitHead })
     }
   }
+  // Rendering a citation inside a cell may have spent part of this budget.
   budget.slots -= width * height
+  if (budget.slots < 0) throw new RangeError('Table grid too large')
   return { rows, width }
 }
 
@@ -150,23 +152,24 @@ function renderOne(table: Element, content: Content, budget: Budget) {
   return (caption ? caption + '\n\n' : '') + serialize(rows, width, cols)
 }
 
-export function createTableRenderer(content: Content): Content {
-  const budget = { slots: 100_000, characters: 4 * 1024 * 1024 }
+export function tableBudget() {
+  return { slots: 100_000, characters: 4 * 1024 * 1024, serial: 0 }
+}
+
+export function createTableRenderer(content: Content, budget = tableBudget()): Content {
   // GFM cannot nest tables in a cell. Queue them as sibling blocks, with a
   // matching reference in the parent. Their delimiters never enter its grid.
-  let pending: Element[] | undefined
-  let serial = 0
+  let pending: { element: Element; number: number }[] | undefined
   return table => {
     if (pending) {
-      pending.push(table)
-      return '〔子表 ' + (serial + pending.length) + '〕'
+      pending.push({ element: table, number: ++budget.serial })
+      return '〔子表 ' + budget.serial + '〕'
     }
     pending = []
     const parts = [renderOne(table, content, budget)]
-    for (const [i, nested] of pending.entries()) {
-      parts.push('**子表 ' + (serial + i + 1) + '**', renderOne(nested, content, budget))
+    for (const { element, number } of pending) {
+      parts.push('**子表 ' + number + '**', renderOne(element, content, budget))
     }
-    serial += pending.length
     pending = undefined
     return parts.filter(Boolean).join('\n\n')
   }

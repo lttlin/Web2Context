@@ -38,6 +38,17 @@ export const cases: Case[] = [
     reject: ['网站地图', '读者登录', '扫码关注', 'utm_source', '片区 / 片区'],
   },
   {
+    path: 'examples/footnotes.html',
+    metadata: ['方志里的两座渡口', '苏砚', '2026-05-12'],
+    keep: [
+      '新志从堤角算起[^1]', '条石[^2]', '同一把尺子[^1]',
+      '[^1]: 旧志所记为**沿堤里程**，并非直线距离。',
+      '\n\n    参见[卷四舆图](https://example.org/gazette/ferries/map?sheet=4)。',
+      '[^2]: 「埠」指临水停船的地方。',
+    ],
+    reject: ['↩', '返回正文', '返回下文', '抄本校记', '联系编辑', 'utm_source', '[^3]'],
+  },
+  {
     path: 'tests/fixtures/workshop.html',
     metadata: ['蓝印工坊开放日', '', ''],
     keep: [
