@@ -26,8 +26,8 @@
 <meta name="twitter:image:alt" content="Web2Context · Saved HTML to Markdown converter">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Web2Context","url":"https://lttlin.github.io/Web2Context/","description":"从保存的网页提取中文正文，对照预览后复制 Markdown。保留标题、链接和表格，过滤常见导航与跟踪参数。把跨行、跨列的合并单元格展开为 Markdown 表格。","operatingSystem":"Any","browserRequirements":"JavaScript","applicationCategory":"UtilitiesApplication","screenshot":"https://lttlin.github.io/share/Web2Context.png","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/lttlin/Web2Context/blob/main/LICENSE","sameAs":"https://github.com/lttlin/Web2Context","featureList":"从保存的网页提取中文正文，对照预览后复制 Markdown。","mainEntityOfPage":"https://lttlin.github.io/zh/tools/web2context/"}</script>
   <link rel="icon" type="image/svg+xml" href="./assets/mark-DJnaJrdx.svg">
-  <script type="module" crossorigin src="./assets/index-Csuax8KP.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-D4C6-ZN5.css">
+  <script type="module" crossorigin src="./assets/index-CQjenwvn.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DqEQJQ0d.css">
 </head>
 <body>
   <header class="top">
@@ -52,6 +52,7 @@
           <button data-demo="notes">观测笔记<span>表格与代码</span></button>
           <button data-demo="library">借阅月报<span>合并单元格</span></button>
           <button data-demo="footnotes">方志札记<span>脚注与回链</span></button>
+          <button data-demo="outline">水尺手记<span>大纲与分节</span></button>
           <button data-demo="verify">验证页面<span>异常提示</span></button>
         </div>
       </div>
@@ -85,11 +86,26 @@
             <button id="preview" aria-pressed="true"><i data-lucide="eye"></i>预览</button>
             <button id="markdown" aria-pressed="false"><i data-lucide="file-text"></i>Markdown</button>
           </div>
-          <button id="copy" title="复制 Markdown" disabled><i data-lucide="copy"></i>复制</button>
-          <button id="download" title="下载 Markdown 文件" disabled><i data-lucide="download"></i>下载</button>
+          <button id="copy" title="复制全文 Markdown" disabled><i data-lucide="copy"></i><span>复制<span class="full-scope">全文</span></span></button>
+          <button id="download" title="下载全文 Markdown" disabled><i data-lucide="download"></i><span>下载<span class="full-scope">全文</span></span></button>
           <span class="separator"></span>
           <button class="square expand" title="展开结果" aria-label="展开结果" aria-pressed="false"><i data-lucide="maximize-2"></i><i data-lucide="minimize-2"></i></button>
         </div>
+        <div id="outline-bar" class="row" hidden>
+          <button id="outline-toggle" aria-expanded="false" aria-controls="outline" disabled>
+            <i data-lucide="list-tree"></i>正文大纲<span id="outline-count"></span><i data-lucide="chevron-down"></i>
+          </button>
+          <span id="outline-hint"></span>
+          <div id="section-info" class="row" role="status" hidden>
+            <span id="section-label"></span><span id="section-scope"></span>
+            <button id="section-reset" class="square" title="取消选择，回到全文开头" aria-label="取消选择，回到全文开头"><i data-lucide="x"></i></button>
+          </div>
+          <div id="section-actions" class="row" hidden>
+            <button id="copy-section" disabled><i data-lucide="copy"></i>复制本节</button>
+            <button id="download-section" disabled><i data-lucide="download"></i>下载本节</button>
+          </div>
+        </div>
+        <nav id="outline" aria-label="正文大纲" hidden></nav>
         <div id="warning" role="status" hidden><i data-lucide="triangle-alert"></i><span></span></div>
         <div id="placeholder" hidden>
           <i data-lucide="file-text"></i>
@@ -134,8 +150,14 @@
     <p>编辑后会自动提取。按 ⌘ / Ctrl + Enter 也可立即提取。遇到验证页或空白页，请检查已保存的网页是否包含正文。</p>
     <p>多行表头用「 / 」连接。合并单元格会在覆盖的位置重复原值，汇总数字前请核对原表。</p>
     <h3>3　导出 Markdown</h3>
+    <p>展开「正文大纲」，选择标题可定位到该节。「复制本节」和「下载本节」包含下级小节和引用的脚注。顶栏的复制与下载始终导出全文。</p>
     <p>切换到 Markdown 可核对链接。复制和下载都会保留 Markdown 格式。图片只保留地址，在其他阅读器中打开可能产生网络请求。</p>
     <div class="notice"><i data-lucide="shield-check"></i><p>内容只在当前页面处理，刷新后清除。不会运行网页脚本或加载外部图片。游记示例配图随应用提供。</p></div>
+  </dialog>
+  <dialog id="manual-copy" aria-labelledby="manual-title">
+    <h2 id="manual-title">手动复制本节<button class="square close" type="button" aria-label="关闭"><i data-lucide="x"></i></button></h2>
+    <p>浏览器未允许复制。已选中本节 Markdown，请按 ⌘ / Ctrl + C 或使用系统复制。</p>
+    <textarea id="manual-text" readonly aria-label="本节 Markdown" spellcheck="false"></textarea>
   </dialog>
   <div id="toast" role="status" hidden></div>
 </body>
