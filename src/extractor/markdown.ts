@@ -1,3 +1,4 @@
+import { finishOutline, type Outline } from './outline.ts'
 import type { Footnotes } from './footnotes.ts'
 import { createTableRenderer, tableBudget } from './table.ts'
 import { cleanDestination } from './links.ts'
@@ -66,7 +67,7 @@ const blocks = new Set([
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'center',
 ])
 
-export function render(article: Element, omit: Set<Element>, base: string, options: ExtractOptions, notes: Footnotes) {
+export function render(article: Element, omit: Set<Element>, base: string, options: ExtractOptions, notes: Footnotes, outline?: Outline) {
   let images = 0
   let cleanedLinks = 0
   // Measure article text before inserting Markdown, URLs or image destinations.
@@ -89,14 +90,22 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
     }
     return { href: include ? encodeDestination(clean) : '', display, changed: (include && url !== clean) || label !== display }
   }
-  function children(el: Element): string {
+  function children(el: Element, offset?: number): string {
     // Join block boundaries here; never normalize whitespace across a code block.
     const parts: string[] = []
     let inline = ''
-    function flush() {
+    let cursor = offset ?? 0
+    function append(block: string) {
+      parts.push(block)
+      cursor += block.length + 2
+    }
+    function inlineValue() {
       // A colon after a leading reference would turn the line into a definition.
-      const value = inline.trim().replace(/^(\[\^\d+\]):/, '$1\\:')
-      if (value) parts.push(value)
+      return inline.trim().replace(/^(\[\^\d+\]):/, '$1\\:')
+    }
+    function flush() {
+      const value = inlineValue()
+      if (value) append(value)
       inline = ''
     }
     for (const node of el.childNodes) {
@@ -104,11 +113,16 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
         textLength += compact(node.value).length
         inline += inlineText(node.value)
       } else if (isElement(node) && !omit.has(node)) {
-        const value = format(node)
+        const block = blocks.has(node.tagName)
+        // Only pass offsets through containers that preserve block boundaries.
+        // Quotes, list items, cells and notes still contribute references.
+        const tracked = offset !== undefined && block && node.tagName !== 'blockquote' && node.tagName !== 'figcaption'
+        const pending = tracked ? inlineValue().length : 0
+        const value = format(node, tracked ? cursor + (pending ? pending + 2 : 0) : undefined)
         if (!value) continue
-        if (blocks.has(node.tagName)) {
+        if (block) {
           flush()
-          parts.push(value)
+          append(value)
         } else {
           inline += value
         }
@@ -123,8 +137,8 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
   const budget = tableBudget()
   const table = createTableRenderer(children, budget)
   const noteTable = createTableRenderer(children, budget)
-  const marks = new Map<Element, string>()
-  const definitions: string[] = []
+  const marks = new Map<Element, number>()
+  const definitions: string[] = outline?.definitions ?? []
   let inNote = false
 
   function reference(note: Element) {
@@ -136,19 +150,22 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
     const value = children(note)
     inNote = false
     textLength = length
-    const mark = value ? '[^' + (definitions.length + 1) + ']' : ''
-    if (value) definitions.push(mark + ': ' + value.replace(/\n(?!\n)/g, '\n    '))
-    marks.set(note, mark)
-    return mark
+    const number = value ? definitions.length + 1 : 0
+    if (value) definitions.push('[^' + number + ']: ' + value.replace(/\n(?!\n)/g, '\n    '))
+    marks.set(note, number)
+    return number
   }
 
-  function format(el: Element): string {
+  function format(el: Element, offset?: number): string {
     const tag = el.tagName
     if (inNote && (notes.back.has(el) || notes.detached.has(el))) return ''
     const target = !inNote && notes.references.get(el)
     if (target) {
-      const mark = reference(target)
-      if (mark) return mark
+      const number = reference(target)
+      if (number) {
+        outline?.references.push(number)
+        return '[^' + number + ']'
+      }
     }
     if (tag === 'br') return '  \n'
     if (tag === 'hr') return '---'
@@ -194,12 +211,21 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
         return bullet + children(li).replace(/\n/g, '\n' + ' '.repeat(bullet.length))
       }).join('\n')
     }
-    const value = children(el)
+    const heading = /^h[1-6]$/.test(tag)
+    const firstRef = outline?.references.length ?? 0
+    const value = children(el, heading ? undefined : offset)
     if (!value && tag === 'a' && (target || attr(el, 'role') === 'doc-noteref')) {
       return escapeText(compact(attr(el, 'aria-label') || attr(el, 'title')))
     }
     if (!value) return ''
-    if (/^h[1-6]$/.test(tag)) return '#'.repeat(Number(tag[1])) + ' ' + compact(value)
+    if (heading) {
+      const level = Number(tag[1])
+      const label = compact(value)
+      if (offset !== undefined) outline?.sections.push({
+        level, label, start: offset, firstRef, number: '', end: 0, afterRefs: 0, descendants: 0,
+      })
+      return '#'.repeat(level) + ' ' + label
+    }
     if (tag === 'blockquote') return value.split('\n').map(line => '> ' + line).join('\n')
     if (tag === 'a') {
       const label = compact(value)
@@ -214,7 +240,8 @@ export function render(article: Element, omit: Set<Element>, base: string, optio
     return value
   }
 
-  const content = children(article)
+  const content = children(article, outline ? 0 : undefined)
+  if (outline) finishOutline(outline, content.length)
   const body = [content, ...definitions].join('\n\n')
   return { body, images, cleanedLinks, textLength }
 }

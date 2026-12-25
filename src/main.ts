@@ -1,27 +1,29 @@
 import {
   createIcons, BookOpen, CalendarDays, ChevronDown, CircleCheck, CircleHelp,
   CodeXml, Copy, Download, Eye, FileCode2, FileText, FileUp, Maximize2, Minimize2,
-  Moon, ShieldCheck, SlidersHorizontal, Sun, Trash2, TriangleAlert, Upload,
+  ListTree, Moon, ShieldCheck, SlidersHorizontal, Sun, Trash2, TriangleAlert, Upload,
   UserRound, WandSparkles, WrapText, X,
 } from 'lucide'
 import river from '../examples/river.html?raw'
 import notes from '../examples/notes.html?raw'
 import library from '../examples/library.html?raw'
 import footnotes from '../examples/footnotes.html?raw'
+import gauge from '../examples/outline.html?raw'
 import verify from '../examples/verify.html?raw'
 import photo from '../examples/river.webp'
 import { decodeFile, filename } from './files.ts'
+import { setupOutline } from './navigation.ts'
 import { paint } from './editor.ts'
 import type { ExtractOptions } from './extractor/index.ts'
 import { feedback } from './feedback.ts'
 import type { Request, Response } from './worker.ts'
 
-const demos = { river, notes, library, footnotes, verify }
+const demos = { river, notes, library, footnotes, outline: gauge, verify }
 type Demo = keyof typeof demos
 
 createIcons({ icons: {
   BookOpen, CalendarDays, ChevronDown, CircleCheck, CircleHelp, CodeXml, Copy, Download, Eye,
-  FileCode2, FileText, FileUp, Maximize2, Minimize2, Moon, ShieldCheck, SlidersHorizontal,
+  FileCode2, FileText, FileUp, Maximize2, Minimize2, ListTree, Moon, ShieldCheck, SlidersHorizontal,
   Sun, Trash2, TriangleAlert, Upload, UserRound, WandSparkles, WrapText, X,
 }, attrs: { 'aria-hidden': 'true' } })
 
@@ -37,6 +39,10 @@ const choices = $('choices')
 const raw = $('raw')
 const article = $('article')
 const stats = $('stats')
+const outline = setupOutline()
+const manual = $<HTMLDialogElement>('manual-copy')
+const manualText = $<HTMLTextAreaElement>('manual-text')
+manual.onclose = () => { manualText.value = '' }
 
 // Only give horizontally scrollable preview tables a Tab stop. Recheck as
 // the pane resizes or becomes visible after switching back from Markdown.
@@ -52,6 +58,7 @@ let result: Response | undefined
 let options: ExtractOptions = {}
 let showRaw = false
 let toastTimer: number
+let copyRequest = 0
 let job: Worker | undefined
 let deadline: number
 let debounce: number
@@ -77,10 +84,13 @@ function switchView(markdown: boolean) {
   raw.hidden = !result || !markdown
   article.hidden = !result || markdown
   $('placeholder').hidden = !!result
+  outline.show(markdown)
 }
 
 function placeholder(title: string, message: string) {
   result = undefined
+  outline.reset()
+  if (manual.open) manual.close()
   $('toast').hidden = true
   copy.disabled = download.disabled = true
   $('placeholder').querySelector('h3')!.textContent = title
@@ -99,6 +109,7 @@ function failed(title: string, message: string) {
 function display(data: Response) {
   if (!data.markdown) return failed(...feedback[data.warning || 'missing'])
   result = data
+  outline.reset(data)
   copy.disabled = download.disabled = false
   const warning = data.warning && feedback[data.warning]
   const state = warning ? warning[0] : '提取成功'
@@ -275,26 +286,48 @@ window.addEventListener('drop', event => {
   void importFile(event.dataTransfer.files)
 })
 
-copy.onclick = async () => {
+async function copyMarkdown(sectionOnly: boolean) {
   const current = result
-  if (!current) return
+  const selection = outline.selection()
+  const section = sectionOnly ? selection : undefined
+  if (!current || (sectionOnly && !section)) return
+  const text = section ? outline.markdown() : current.markdown
+  const request = ++copyRequest
+  const valid = () => request === copyRequest && current === result && selection === outline.selection()
   try {
-    await navigator.clipboard.writeText(current.markdown)
-    if (current === result) toast('已复制 Markdown')
+    await navigator.clipboard.writeText(text)
+    if (valid()) toast(section ? '已复制第 ' + section.number + ' 节 Markdown' : '已复制 Markdown')
   } catch {
-    if (current !== result) return
-    switchView(true)
-    window.getSelection()?.selectAllChildren(raw)
-    toast('已选中 Markdown，请按 ⌘ / Ctrl + C 复制')
+    if (!valid()) return
+    if (section) {
+      manualText.value = text
+      manual.showModal()
+      manualText.focus()
+      manualText.select()
+    } else {
+      switchView(true)
+      window.getSelection()?.selectAllChildren(raw)
+      toast('已选中 Markdown，请按 ⌘ / Ctrl + C 复制')
+    }
   }
 }
-download.onclick = () => {
-  if (!result) return
+
+function save(markdown: string, title: string) {
+  if (!markdown) return
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([result.markdown], { type: 'text/markdown;charset=utf-8' }))
-  link.download = filename(result.title)
+  link.href = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }))
+  link.download = filename(title)
   link.click()
   window.setTimeout(() => URL.revokeObjectURL(link.href), 5000)
+}
+copy.onclick = () => copyMarkdown(false)
+$('copy-section').onclick = () => copyMarkdown(true)
+download.onclick = () => {
+  if (result) save(result.markdown, result.title)
+}
+$('download-section').onclick = () => {
+  const section = outline.selection()
+  if (section) save(outline.markdown(), section.number + ' ' + section.label)
 }
 
 function menu(open: boolean) {
@@ -376,7 +409,7 @@ window.addEventListener('keydown', event => {
     if (!choices.hidden) {
       menu(false)
       $('sample').focus()
-    } else {
+    } else if (!outline.close()) {
       document.querySelector('.expanded')?.classList.remove('expanded')
       resetExpand()
     }

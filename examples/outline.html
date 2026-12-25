@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>旧桥下的两把水尺 | 沿河札记</title>
+  <link rel="canonical" href="https://example.org/field/bridge/">
+</head>
+<body>
+  <article>
+    <h1>旧桥下的两把水尺</h1>
+    <p class="byline">作者：沿河观测组 · 2026年6月8日</p>
+    <p>桥北的石阶上嵌着一把铸铁尺，桥南树着一把新刷的木尺。雨停后，
+    我们带着旧桥的测绘图<a role="doc-noteref" href="#plan">1</a>，想看看两把尺上的水位能否对得上。</p>
+
+    <h2>第一轮读数</h2>
+    <p>早上七点，两组人同时站到桥下。水面还在晃动，大家约好每分钟记一次，
+    连记三次，取中间值<a role="doc-noteref" href="#middle">2</a>。记录时一律用厘米。</p>
+    <h3>北岸</h3>
+    <p>桥洞里有回水。第一阵浪花擦过铁尺时，水线刚好盖住了红色的刻度。</p>
+    <table>
+      <tr><th>07:00</th><th>07:01</th><th>07:02</th><th>中间值<sup><a href="#middle">2</a></sup></th></tr>
+      <tr><td>43</td><td>45</td><td>44</td><td>44</td></tr>
+    </table>
+    <p>当天的潮痕和水尺照片收在<a href="log?day=8&amp;utm_source=field">北岸记录册</a>里。</p>
+    <h3>南岸</h3>
+    <p>南岸水面平一些。把三次读数排好，第二个数就是要记到总表里的值。</p>
+    <pre><code class="language-python"># 取中间值
+readings = [47, 46, 48]
+print(sorted(readings)[1])</code></pre>
+    <p>同一条河，两岸差了三厘米。我们先把疑问记在页边，等水退下去再看。</p>
+
+    <h2>退水后复测</h2>
+    <p>午后水位低了，木尺的底端露出了水面。我们沿桥走了一个来回，
+    分别量了两把尺的零点到桥面石的距离。</p>
+    <h3>北岸</h3>
+    <p>石阶比图上多出一层水泥，铁尺的位置却没变。旧图<a role="doc-noteref" href="#plan">1</a>上的铆钉仍然找得到。</p>
+    <h3>南岸</h3>
+    <p>新木尺的零点比铁尺低了三厘米。把早上的读数换到同一条基准线上，
+    两岸的记录就对上了。下次出门，除了记水位，还得把尺子的零点一起画下来。</p>
+  </article>
+
+  <aside role="doc-footnote" id="plan">测绘图取自观测组自绘的旧桥剖面图。</aside>
+  <aside role="doc-footnote" id="middle">
+    <p>中间值指按大小排序后的第二个读数。</p>
+    <p>三次读数都保留在原始记录中。</p>
+  </aside>
+</body>
+</html>

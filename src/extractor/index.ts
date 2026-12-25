@@ -1,5 +1,6 @@
 import { escapeText, httpUrl, render, type ExtractOptions } from './markdown.ts'
 import { footnotes } from './footnotes.ts'
+import type { Outline } from './outline.ts'
 import { headMetadata, metadata } from './metadata.ts'
 import { compact, parsePage, plain, selectArticle } from './tree.ts'
 
@@ -30,6 +31,16 @@ const partial = /(?:登录|订阅|付费|开通会员|购买|打开\s*app)(?:后
 
 /** Synchronous and DOM-free. All parsing, selection and serialization stays local. */
 export function extract(html: string, options: ExtractOptions = {}): Extraction {
+  return convert(html, options)
+}
+
+export function extractWithOutline(html: string, options: ExtractOptions = {}) {
+  const outline: Outline = { sections: [], references: [], definitions: [] }
+  const result = convert(html, options, outline)
+  return { ...result, outline: result.body ? outline : { sections: [], references: [], definitions: [] } }
+}
+
+function convert(html: string, options: ExtractOptions, outline?: Outline): Extraction {
   if (html.length > maxChars) return empty('oversize')
   if (!html.trim() || /^https?:\/\/\S+$/i.test(html.trim())) return empty('missing')
   try {
@@ -43,7 +54,7 @@ export function extract(html: string, options: ExtractOptions = {}): Extraction 
     const info = metadata(selection, head)
     const visible = plain(page.body)
     if (visible.length < 1200 && (gate.test(info.title) || gate.test(visible))) return empty('verification')
-    const { body, images, cleanedLinks, textLength } = render(selection.article, info.omit, base || source, options, notes)
+    const { body, images, cleanedLinks, textLength } = render(selection.article, info.omit, base || source, options, notes, outline)
     if (!body || loading.test(body)) return empty('missing')
     const title = compact(info.title)
     const author = options.metadata === false ? '' : compact(info.author)

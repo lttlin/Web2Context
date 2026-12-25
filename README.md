@@ -17,9 +17,19 @@
 1. 在源码区粘贴 HTML，首次粘贴会替换示例。也可以点击「导入 HTML」或拖入一个 `.html` / `.htm` 文件。只使用你有权访问和处理的内容。
 2. 编辑后自动提取。点击「提取正文」或按 `⌘ / Ctrl + Enter` 可立即运行。检查标题、作者、日期和正文。遇到空页面、验证页、短文或订阅提示时，先核对原文件。
 3. 在「提取设置」选择是否保留作者和日期、图片链接及文字链接。可填网页原址以补全相对地址，工具不会请求该网址。HTML 的 `<base>` 会参与解析，缺少原址时尝试 canonical 和 `og:url`。
-4. 在「预览」和「Markdown」之间切换。两种视图中的复制和下载都导出同一份 UTF-8 Markdown。若浏览器拒绝剪贴板访问，应用会选中源码供手动复制。
+4. 在「预览」和「Markdown」之间切换。结果顶栏的复制和下载始终导出完整的 UTF-8 Markdown。需要其中一节时，可从「正文大纲」选择标题。若浏览器拒绝剪贴板访问，应用会选中相应范围的 Markdown 供手动复制。
 
-「载入示例」提供 [山水游记](examples/river.html)、[观测笔记](examples/notes.html)、[借阅月报](examples/library.html)、[方志札记](examples/footnotes.html) 和 [验证页面](examples/verify.html)。游记的 AI 生成配图 [river.webp](examples/river.webp) 随项目提供。导出的游记用相对路径引用它，在其他阅读器预览时请把图片放到 Markdown 文件旁。
+「载入示例」提供 [山水游记](examples/river.html)、[观测笔记](examples/notes.html)、[借阅月报](examples/library.html)、[方志札记](examples/footnotes.html)、[水尺手记](examples/outline.html) 和 [验证页面](examples/verify.html)。游记的 AI 生成配图 [river.webp](examples/river.webp) 随项目提供。导出的游记用相对路径引用它，在其他阅读器预览时请把图片放到 Markdown 文件旁。
+
+## 从长文中导出一节
+
+选择「载入示例 → 水尺手记」，展开结果栏的「正文大纲」。点击 **1 第一轮读数**，当前视图会定位并高亮标题。切换到 Markdown 可以核对同一位置。
+
+- 「复制本节」和「下载本节」从所选标题开始，包含全部下级小节，到下一个同级或更高层级的标题前为止。示例中的 `1 第一轮读数.md` 包含北岸的表格和南岸的 Python 代码，不含开头的引言和后面的复测记录。
+- 分节导出保留原有标题级别、链接清理结果和脚注编号，只附上本节实际引用的定义。第一节两次引用 `[^2]`，文末只有一份 `[^2]:`，没有引言里的 `[^1]:`。
+- 大纲按顺序给标题编号。同名的「1.1 北岸」和「2.1 北岸」可分别定位和下载。选中小节后，顶栏的「复制全文」「下载全文」仍保留文章标题、署名和全文内容。点选中标题旁的 × 回到全文开头。
+- 使用键盘时，聚焦「正文大纲」按 Enter 展开，用 ↑、↓、Home、End 定位，Enter 跳到小节，Esc 收起并返回按钮。再次展开会聚焦当前选中项。
+- 大纲只列出提取后正文中的独立标题。文章主标题、引用块、列表、表格、代码和脚注里的标题不单独分节。没有小节标题时仍能导出全文。修改源码、切换文件或应用提取设置后，请重新选择小节。
 
 ## 核对脚注
 
@@ -65,7 +75,7 @@
 - 根据语义标签、常见中文页面标记、文本量、段落数量和链接比例选择正文。尽量排除导航、广告、评论、推荐和隐藏区域。可从文档头部的文章类 JSON-LD 补充标题、作者和发布日期。保留多级标题、强调、列表、图注、引用、围栏代码和表格。复杂排版、多篇文章及少见署名格式可能需要手工校对。
 - 只处理静态 HTML。脚本加载的正文如果不在文件中就无法还原。验证和缺失检测采用启发式规则，可能误判。图片只导出地址，不打包文件。
 - 单个文件上限 2 MiB，粘贴上限 2,097,152 个 UTF-16 码元。导入时识别 BOM、HTML 编码声明，未声明时先试 UTF-8，再试 GB18030。乱码时建议另存为 UTF-8。
-- 超过 60,000 个码元或 2,000 行时关闭源码高亮。正文超过 160,000 个码元时，预览改用纯文本显示 Markdown 正文。浏览器提取任务超过 10 秒会终止。过深或过大的结构会被拒绝。
+- 超过 60,000 个码元或 2,000 行时关闭源码高亮。正文超过 160,000 个码元，或异常格式导致预览中的标题无法准确定位时，预览改用纯文本显示 Markdown 正文，仍可通过大纲定位和导出。浏览器提取任务超过 10 秒会终止。过深或过大的结构会被拒绝。
 
 ## 在终端转换
 
@@ -120,6 +130,7 @@ npm run build
 ```sh
 npx --yes --package @playwright/cli@0.1.27 playwright-cli --session web2context4315 open http://127.0.0.1:4315/
 npx --yes --package @playwright/cli@0.1.27 playwright-cli --session web2context4315 run-code --filename=tests/browser.js
+npx --yes --package @playwright/cli@0.1.27 playwright-cli --session web2context4315 run-code --filename=tests/browser-outline.js
 npx --yes --package @playwright/cli@0.1.27 playwright-cli --session web2context4315 close
 ```
 

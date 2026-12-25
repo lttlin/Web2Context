@@ -147,6 +147,51 @@ kbd { background: #ffffff24; font: 13px/21px -apple-system, sans-serif; border-r
 #status[data-state=warn] { color: var(--warn) }
 #status:not([data-state=ok]) svg { display: none }
 
+#result { container-type: inline-size }
+#result:not(:has(#section-info:not([hidden]))) .full-scope { display: none }
+#outline-bar {
+  flex: none;
+  min-height: 43px;
+  border-bottom: 1px solid var(--soft-line);
+  gap: 12px;
+  padding: 5px 15px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+#outline-bar button { height: 31px; padding: 0 6px; gap: 5px; font-size: 13px; border-radius: 6px }
+#outline-bar svg { width: 15px; height: 15px }
+#outline-toggle { font-weight: 550 }
+#outline-toggle:enabled { color: var(--accent) }
+#outline-toggle[aria-expanded=true] { background: var(--tint) }
+#outline-toggle[aria-expanded=true] .lucide-chevron-down { transform: rotate(180deg) }
+#outline-toggle:disabled { opacity: 1; color: var(--muted) }
+#outline-count { font-variant-numeric: tabular-nums; font-size: 12px }
+#outline-hint, #section-scope { font-size: 12px; color: var(--muted) }
+#section-info { min-width: 0; flex: 1; gap: 6px }
+#section-label { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-weight: 550 }
+#section-scope, #section-reset { flex: none }
+#section-scope:empty { display: none }
+#outline-bar #section-reset { width: 27px; height: 27px; padding: 0 }
+#section-actions { flex: none; gap: 4px }
+#section-actions button { color: var(--accent); background: var(--tint) }
+#section-actions button:hover { border-color: var(--accent) }
+#outline {
+  flex: none;
+  max-height: 30%;
+  overflow: auto;
+  padding: 6px 12px;
+  background: var(--code);
+  border-bottom: 1px solid var(--line);
+}
+#outline button { width: 100%; justify-content: start; gap: 12px; font-size: 13px }
+#outline button span:first-child { font: 12px var(--mono); color: var(--muted) }
+#outline button span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#outline button[aria-current] { color: var(--accent); background: var(--tint); font-weight: 600 }
+#prose.plain { white-space: pre-wrap; font: 14px/1.8 var(--mono) }
+#result .current-heading { background: var(--tint); color: var(--accent); border-radius: 4px; box-shadow: 0 0 0 3px var(--tint) }
+#manual-text { width: 100%; height: min(35vh, 240px); padding: 10px; margin-top: 12px; font: 13px/1.6 var(--mono); background: var(--code); color: var(--text); border: 1px solid var(--line); border-radius: 6px }
+#manual-text:focus { outline: 2px solid var(--accent) }
+
 #editor { --indent: 63px; position: relative; flex: 1; min-height: 0; background: var(--code) }
 #overlay, #source { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; overflow: auto; padding: 19px 20px 24px var(--indent) }
 #overlay { overflow: hidden; user-select: none; pointer-events: none }
@@ -288,6 +333,30 @@ input[type=url] { margin-top: 8px; width: 100%; height: 40px; border: 1px solid 
 @media (max-width: 345px) {
   .privacy, #extract svg, #copy svg, #download svg { display: none }
   #help { margin-left: auto }
+}
+@container (max-width: 540px) {
+  #outline-bar { padding-inline: 7px; flex-wrap: wrap; gap: 3px 6px }
+  #outline-hint { flex: 1; text-align: right; padding-right: 6px }
+  #section-info { order: 1; flex-basis: 100%; padding-left: 7px }
+  #section-actions { margin-left: auto }
+  #outline { padding-inline: 5px }
+  #result:has(#section-info:not([hidden])) .pane-head :is(#copy, #download) svg { display: none }
+}
+@container (max-width: 420px) {
+  .views svg, .pane-head .separator { display: none }
+  .pane-head { padding-inline: 10px 6px }
+  .views { gap: 10px }
+  #copy, #download { padding: 0 4px }
+}
+@container (max-width: 338px) {
+  .pane-foot { padding-inline: 9px; gap: 5px }
+  #status { flex: none }
+  #status svg { display: none }
+  #stats { flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  #outline-bar { gap: 3px }
+  #section-actions svg { display: none }
+  #outline-hint { line-height: 1.35 }
+  #copy, #download { padding: 0 3px }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::after { animation: none !important; transition: none !important }

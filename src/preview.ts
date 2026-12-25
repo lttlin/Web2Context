@@ -1,4 +1,5 @@
 import MarkdownIt from 'markdown-it'
+import type { Section } from './extractor/outline.ts'
 
 const renderer = new MarkdownIt({ html: false, linkify: false, typographer: false })
 const escape = renderer.utils.escapeHtml
@@ -28,19 +29,52 @@ renderer.inline.ruler.before('link', 'note_ref', (state, silent) => {
 renderer.renderer.rules.note_ref = (tokens, i) =>
   '<sup class="note-ref">[' + escape(tokens[i].content) + ']</sup>'
 
-export function preview(body: string, illustrate = false) {
+type HeadingMap = Map<number, { section: Section; index: number }>
+
+// Use emitted source positions, never heading text or ids from the input.
+renderer.renderer.rules.heading_open = (tokens, i, opts, env, output) => {
+  const token = tokens[i]
+  const line = token.map?.[0]
+  const headings = env?.headings
+  const entry = headings instanceof Map && headings.get(line)
+  if (entry && token.level === 0 && token.tag === 'h' + entry.section.level) {
+    headings.delete(line)
+    token.attrSet('data-section', String(entry.index))
+    const text = output.renderInlineAsText(tokens[i + 1].children ?? [], opts, env)
+    if (text.trim()) entry.section.label = text.trim()
+  }
+  return output.renderToken(tokens, i, opts)
+}
+
+export function preview(body: string, illustrate = false, sections: Section[] = []) {
+  const headings: HeadingMap = new Map()
+  let line = 0, cursor = 0
+  for (const [index, section] of sections.entries()) {
+    while (cursor < section.start) {
+      const c = body[cursor++]
+      if (c === '\n' || (c === '\r' && body[cursor] !== '\n')) line++
+    }
+    headings.set(line, { index, section })
+  }
+  const html = renderBody(body, illustrate, headings)
+  // A malformed multiline code span can swallow later headings. In that case
+  // the plain view can still navigate to the exact emitted Markdown offsets.
+  return headings.size ? '' : html
+}
+
+function renderBody(body: string, illustrate: boolean, headings: HeadingMap) {
   // A Markdown parser without footnotes can swallow a short definition as
   // a link reference. Separate only the contiguous, numbered suffix we emit.
   const start = body.lastIndexOf('\n\n[^1]: ')
-  if (start < 0) return renderer.render(body, { illustrate })
+  if (start < 0) return renderer.render(body, { illustrate, headings })
   const notes = body.slice(start + 2).split(/\n\n(?=\[\^\d+\]: )/)
   const items: string[] = []
   for (const [i, note] of notes.entries()) {
     const prefix = '[^' + (i + 1) + ']: '
-    if (!note.startsWith(prefix) || /\n(?!\n|    )/.test(note)) return renderer.render(body, { illustrate })
+    if (!note.startsWith(prefix) || /\n(?!\n|    )/.test(note)) return renderer.render(body, { illustrate, headings })
     const value = note.slice(prefix.length).replace(/\n    /g, '\n')
     items.push('<li>' + renderer.render(value, { illustrate }) + '</li>')
   }
-  const content = renderer.render(body.slice(0, start), { illustrate, noteCount: items.length })
+  const content = renderer.render(body.slice(0, start), { illustrate, headings, noteCount: items.length })
   return content + '<section class="footnotes" aria-label="脚注"><h2>脚注</h2><ol>' + items.join('') + '</ol></section>'
 }
