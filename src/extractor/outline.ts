@@ -39,11 +39,33 @@ export function finishOutline(outline: Outline, contentLength: number) {
   }
 }
 
+/** Materialize only the outermost selected ranges, in document order. */
+export function combineSections(body: string, outline: Outline, indices: Iterable<number>) {
+  const { sections, references, definitions } = outline
+  const ordered = Array.from(new Set(indices))
+    .filter(i => Number.isInteger(i) && i >= 0 && i < sections.length)
+    .sort((a, b) => a - b)
+  const roots: number[] = []
+  const parts: string[] = []
+  const notes = new Set<number>()
+  let sectionCount = 0
+  let coveredThrough = -1
+  for (const index of ordered) {
+    if (index <= coveredThrough) continue
+    const section = sections[index]
+    roots.push(index)
+    coveredThrough = index + section.descendants
+    sectionCount += section.descendants + 1
+    parts.push(body.slice(section.start, section.end))
+    // Only the extractor knows which [^n] came from real references, as
+    // opposed to literal examples or code. Keep the original numbers.
+    for (let i = section.firstRef; i < section.afterRefs; i++) notes.add(references[i])
+  }
+  for (const n of notes) parts.push(definitions[n - 1])
+  const markdown = parts.length ? parts.join('\n\n') + '\n' : ''
+  return { roots, sectionCount, noteCount: notes.size, markdown }
+}
+
 export function sectionMarkdown(body: string, outline: Outline, index: number) {
-  const section = outline.sections[index]
-  if (!section) return ''
-  const parts = [body.slice(section.start, section.end)]
-  const used = new Set(outline.references.slice(section.firstRef, section.afterRefs))
-  for (const n of used) parts.push(outline.definitions[n - 1])
-  return parts.join('\n\n') + '\n'
+  return combineSections(body, outline, [index]).markdown
 }

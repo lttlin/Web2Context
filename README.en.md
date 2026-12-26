@@ -12,6 +12,13 @@ Web2Context extracts articles from HTML you already saved. Check the reading vie
 
 ![Web2Context showing HTML and the extracted travel essay side by side](docs/workspace.png)
 
+<details>
+<summary>View the worked example</summary>
+
+![Three selected headings and a merged Markdown preview with overlapping sections included once](docs/practice.png)
+
+</details>
+
 ## Extract an article
 
 1. Paste HTML into the editor to replace the demo, choose **导入 HTML** to open a file, or drop a single `.html` or `.htm` file. Only process content you have permission to access and use.
@@ -19,7 +26,21 @@ Web2Context extracts articles from HTML you already saved. Check the reading vie
 3. Open **提取设置** to toggle the byline and date, image references and text links. An optional page URL resolves relative paths locally. HTML `<base>` is respected and the canonical URL or `og:url` can supply a missing page address.
 4. Switch between **预览** (preview) and **Markdown**. **复制** copies the Markdown and **下载** saves it as UTF-8. If the browser denies clipboard access, the app selects the Markdown for manual copying.
 
-**载入示例** loads an original [travel journal](examples/river.html), [field notebook](examples/notes.html), [library report](examples/library.html), [annotated essay](examples/footnotes.html) or [verification screen](examples/verify.html). The travel demo uses a bundled AI-generated [river illustration](examples/river.webp). To display the relative image reference in another reader, put the image next to the exported Markdown.
+**载入示例** loads an original [travel journal](examples/river.html), [field notebook](examples/notes.html), [library report](examples/library.html), [annotated essay](examples/footnotes.html), [water gauge study](examples/outline.html) or [verification screen](examples/verify.html). The travel demo uses a bundled AI-generated [river illustration](examples/river.webp). To display the relative image reference in another reader, put the image next to the exported Markdown.
+
+## Export one or more sections
+
+Choose **载入示例 → 水尺手记**. Open **正文大纲** (outline) and pick a heading to jump to it in either view. **复制本节** and **下载本节** export that heading and its subsections, stopping before the next heading of the same or higher level.
+
+For a combined Markdown file, click **组合小节** in the result pane.
+
+1. Check **2.1 北岸**, then **1.1 北岸**. Both headings are named 北岸. The preview keeps the two distinct records in document order.
+2. Also check **1 第一轮读数**. The three checks produce two ranges covering four headings and two footnotes. The first table appears once, the Python code from **1.2 南岸** is included, and the second range contains only **2.1 北岸**.
+3. Check the preview, then choose **复制所选** (copy selection) or **下载所选** (download selection). The sample downloads as `所选小节-旧桥下的两把水尺.md`. Heading levels, link cleanup and original footnote numbers are preserved. Only referenced definitions are appended, once each.
+
+Unchecking a parent leaves any individually checked children selected. Use the arrow keys, Home or End to navigate, Space to toggle a checkbox and Tab to reach the preview and actions. Esc closes the dialog and preserves your choices. **清空选择** clears only the combination. Editing the HTML, replacing the document or extracting it again resets the choices.
+
+Only standalone body headings start sections. The result toolbar always exports the whole article, including any title, byline and introduction. This is also available when there are no sections.
 
 ## Review footnotes
 

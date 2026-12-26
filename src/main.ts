@@ -1,7 +1,7 @@
 import {
   createIcons, BookOpen, CalendarDays, ChevronDown, CircleCheck, CircleHelp,
   CodeXml, Copy, Download, Eye, FileCode2, FileText, FileUp, Maximize2, Minimize2,
-  ListTree, Moon, ShieldCheck, SlidersHorizontal, Sun, Trash2, TriangleAlert, Upload,
+  ListChecks, ListTree, Moon, ShieldCheck, SlidersHorizontal, Sun, Trash2, TriangleAlert, Upload,
   UserRound, WandSparkles, WrapText, X,
 } from 'lucide'
 import river from '../examples/river.html?raw'
@@ -12,6 +12,7 @@ import gauge from '../examples/outline.html?raw'
 import verify from '../examples/verify.html?raw'
 import photo from '../examples/river.webp'
 import { decodeFile, filename } from './files.ts'
+import { setupCombination } from './combination.ts'
 import { setupOutline } from './navigation.ts'
 import { paint } from './editor.ts'
 import type { ExtractOptions } from './extractor/index.ts'
@@ -23,7 +24,7 @@ type Demo = keyof typeof demos
 
 createIcons({ icons: {
   BookOpen, CalendarDays, ChevronDown, CircleCheck, CircleHelp, CodeXml, Copy, Download, Eye,
-  FileCode2, FileText, FileUp, Maximize2, Minimize2, ListTree, Moon, ShieldCheck, SlidersHorizontal,
+  FileCode2, FileText, FileUp, Maximize2, Minimize2, ListChecks, ListTree, Moon, ShieldCheck, SlidersHorizontal,
   Sun, Trash2, TriangleAlert, Upload, UserRound, WandSparkles, WrapText, X,
 }, attrs: { 'aria-hidden': 'true' } })
 
@@ -40,6 +41,7 @@ const raw = $('raw')
 const article = $('article')
 const stats = $('stats')
 const outline = setupOutline()
+const combination = setupCombination(save)
 const manual = $<HTMLDialogElement>('manual-copy')
 const manualText = $<HTMLTextAreaElement>('manual-text')
 manual.onclose = () => { manualText.value = '' }
@@ -90,6 +92,7 @@ function switchView(markdown: boolean) {
 function placeholder(title: string, message: string) {
   result = undefined
   outline.reset()
+  combination.reset()
   if (manual.open) manual.close()
   $('toast').hidden = true
   copy.disabled = download.disabled = true
@@ -110,6 +113,7 @@ function display(data: Response) {
   if (!data.markdown) return failed(...feedback[data.warning || 'missing'])
   result = data
   outline.reset(data)
+  combination.reset(data)
   copy.disabled = download.disabled = false
   const warning = data.warning && feedback[data.warning]
   const state = warning ? warning[0] : '提取成功'
@@ -328,6 +332,12 @@ download.onclick = () => {
 $('download-section').onclick = () => {
   const section = outline.selection()
   if (section) save(outline.markdown(), section.number + ' ' + section.label)
+}
+$('combine-open').onclick = () => {
+  copyRequest++
+  $('toast').hidden = true
+  outline.close()
+  combination.show()
 }
 
 function menu(open: boolean) {
