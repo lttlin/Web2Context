@@ -26,8 +26,8 @@
 <meta name="twitter:image:alt" content="Web2Context · Saved HTML to Markdown converter">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Web2Context","url":"https://lttlin.github.io/Web2Context/","description":"从保存的网页提取中文正文，对照预览后复制 Markdown。保留标题、链接和表格，过滤常见导航与跟踪参数。把跨行、跨列的合并单元格展开为 Markdown 表格。","operatingSystem":"Any","browserRequirements":"JavaScript","applicationCategory":"UtilitiesApplication","screenshot":"https://lttlin.github.io/share/Web2Context.png","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/lttlin/Web2Context/blob/main/LICENSE","sameAs":"https://github.com/lttlin/Web2Context","featureList":"从保存的网页提取中文正文，对照预览后复制 Markdown。","mainEntityOfPage":"https://lttlin.github.io/zh/tools/web2context/"}</script>
   <link rel="icon" type="image/svg+xml" href="./assets/mark-DJnaJrdx.svg">
-  <script type="module" crossorigin src="./assets/index-CQjenwvn.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DqEQJQ0d.css">
+  <script type="module" crossorigin src="./assets/index-B51cz4hn.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-0utXGrZQ.css">
 </head>
 <body>
   <header class="top">
@@ -100,9 +100,14 @@
             <span id="section-label"></span><span id="section-scope"></span>
             <button id="section-reset" class="square" title="取消选择，回到全文开头" aria-label="取消选择，回到全文开头"><i data-lucide="x"></i></button>
           </div>
-          <div id="section-actions" class="row" hidden>
-            <button id="copy-section" disabled><i data-lucide="copy"></i>复制本节</button>
-            <button id="download-section" disabled><i data-lucide="download"></i>下载本节</button>
+          <div class="outline-actions row">
+            <div id="section-actions" class="row" hidden>
+              <button id="copy-section" disabled><i data-lucide="copy"></i>复制本节</button>
+              <button id="download-section" disabled><i data-lucide="download"></i>下载本节</button>
+            </div>
+            <button id="combine-open" aria-haspopup="dialog" aria-controls="combine-dialog" hidden disabled>
+              <i data-lucide="list-checks"></i>组合小节<span id="combine-count" hidden></span>
+            </button>
           </div>
         </div>
         <nav id="outline" aria-label="正文大纲" hidden></nav>
@@ -128,6 +133,40 @@
     </div>
   </main>
 
+  <dialog id="combine-dialog" aria-labelledby="combine-title" aria-describedby="combine-tip">
+    <h2 id="combine-title">组合小节<button class="square close" type="button" aria-label="关闭"><i data-lucide="x"></i></button></h2>
+    <p id="combine-tip">按原文顺序合成一份 Markdown。父节包含下级小节，重复勾选只导出一次。</p>
+    <div class="combine-panels">
+      <section aria-labelledby="combine-list-title">
+        <div class="combine-head row">
+          <h3 id="combine-list-title">选择小节</h3>
+          <span id="combine-picked"></span>
+          <button id="combine-clear" disabled>清空选择</button>
+        </div>
+        <div id="combine-list" role="group" aria-labelledby="combine-list-title" aria-describedby="combine-keys"></div>
+        <p id="combine-keys">↑ ↓ 移动，空格勾选或取消</p>
+      </section>
+      <section aria-labelledby="combine-preview-title">
+        <div class="combine-head row">
+          <h3 id="combine-preview-title">Markdown 预览</h3>
+          <span id="combine-size"></span>
+        </div>
+        <p id="combine-range" hidden></p>
+        <textarea id="combine-preview" aria-labelledby="combine-preview-title" readonly spellcheck="false"
+          placeholder="勾选小节后，在这里核对实际导出的内容。"></textarea>
+      </section>
+    </div>
+    <div class="combine-bottom row">
+      <div role="status" aria-atomic="true">
+        <p id="combine-summary"></p>
+        <p id="combine-feedback"></p>
+      </div>
+      <div class="row">
+        <button id="copy-selection" class="bordered" disabled><i data-lucide="copy"></i>复制所选</button>
+        <button id="download-selection" class="primary" disabled><i data-lucide="download"></i>下载所选</button>
+      </div>
+    </div>
+  </dialog>
   <dialog id="preferences" aria-labelledby="prefs-title">
     <form id="options" method="dialog">
       <h2 id="prefs-title">提取设置<button class="square close" type="button" aria-label="关闭"><i data-lucide="x"></i></button></h2>
@@ -151,6 +190,7 @@
     <p>多行表头用「 / 」连接。合并单元格会在覆盖的位置重复原值，汇总数字前请核对原表。</p>
     <h3>3　导出 Markdown</h3>
     <p>展开「正文大纲」，选择标题可定位到该节。「复制本节」和「下载本节」包含下级小节和引用的脚注。顶栏的复制与下载始终导出全文。</p>
+    <p>点击「组合小节」可勾选多个标题，核对预览后复制或下载。关闭窗口会保留勾选，重新提取会清空。</p>
     <p>切换到 Markdown 可核对链接。复制和下载都会保留 Markdown 格式。图片只保留地址，在其他阅读器中打开可能产生网络请求。</p>
     <div class="notice"><i data-lucide="shield-check"></i><p>内容只在当前页面处理，刷新后清除。不会运行网页脚本或加载外部图片。游记示例配图随应用提供。</p></div>
   </dialog>
